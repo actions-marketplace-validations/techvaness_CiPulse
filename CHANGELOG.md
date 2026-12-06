@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-06)
 
 **The GitHub Action.** `uses: techvaness/CiPulse@v0` on a schedule:
 

@@ -41,11 +41,12 @@
 - [x] GitHub Action (`action.yml`, `src/action.ts`, bundled to `action/index.js` on Node 24): job summary,
       annotations, outputs, JSON and HTML report files, and one issue per workflow that opens on p95 drift (or any
       FAIL), updates, and closes itself. The dogfood job runs it with `uses: ./`.
-- [ ] Publish 0.3.0 to npm (owner, one-time password), then the Marketplace release (owner, needs 2FA and the
-      Marketplace Developer Agreement): see CONTRIBUTING, Releases. Then `git tag v0 v0.3.0 && git push origin v0`.
+- [x] 0.3.0 on npm and on the GitHub Marketplace (2026-12-06): release `v0.3.0`, major tag `v0` at the same
+      commit, listing https://github.com/marketplace/actions/cipulse-ci-speed-audit. The release workflow the tag
+      started was stopped by the billing lock; npm already had 0.3.0, so nothing is missing.
 - [ ] After the billing lock is fixed: watch the dogfood job run the action for real, then switch it to
       `issue: drift` with `issues: write`.
-- [ ] A Marketplace badge in the README once the listing exists.
+- [x] A Marketplace badge in the README.
 
 ## Later
 

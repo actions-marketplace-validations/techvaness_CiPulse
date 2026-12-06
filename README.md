@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/cipulse"><img alt="npm" src="https://img.shields.io/npm/v/cipulse?color=3fb950&label=npm&logo=npm"></a>
+  <a href="https://github.com/marketplace/actions/cipulse-ci-speed-audit"><img alt="GitHub Marketplace" src="https://img.shields.io/badge/marketplace-cipulse-2f81f7?logo=github"></a>
   <a href="https://github.com/techvaness/CiPulse/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/techvaness/CiPulse/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Node 20+" src="https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white">
