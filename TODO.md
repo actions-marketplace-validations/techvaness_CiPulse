@@ -6,8 +6,9 @@
       dogfood audit) cannot run on this repository until it is fixed under Settings, Billing and plans. cipulse
       itself reports it as `runs/never-ran` on ProdReady-Cli.
 - [x] First commit pushed to github.com/techvaness/CiPulse (2026-12-06).
-- [ ] Publish 0.1.0 to npm from this PC to reserve the name (owner decision, 2026-12-06): blocked on the npm
-      one-time password, so the owner runs `npm publish --access public`. This first release skips the CI gate.
+- [x] 0.1.0 published to npm from this PC (2026-12-06, owner decision: it skipped the CI gate). npm's staged
+      publishing also left a `0.0.0-stage` placeholder; optionally hide it with
+      `npm deprecate cipulse@0.0.0-stage "placeholder, use 0.1.0 or later"` (needs the one-time password).
 - [ ] Then set up npm trusted publishing for `release.yml` (environment `npm`). Every later version ships only by
       tag through the release workflow. Do not tag `v0.1.0`: the workflow would try to publish it again.
 - [ ] Ruleset on `main`: no force pushes or deletion; require the 4 `check` jobs once CI runs.
