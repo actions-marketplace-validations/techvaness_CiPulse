@@ -3,6 +3,12 @@ import type { Flakiness, Run } from '../types.js';
 import type { Rule } from './types.js';
 
 const FAILED = new Set(['failure', 'timed_out']);
+export const WORLD_EVENTS = new Set(['schedule', 'dynamic']);
+
+/** `1, 2, 3 and 9 more`. */
+function ids(list: number[]): string {
+  return list.length <= 3 ? list.join(', ') : `${list.slice(0, 3).join(', ')} and ${list.length - 3} more`;
+}
 
 /**
  * Reruns that ended green, and commits that failed in one run and passed in a later run of the same workflow.
@@ -17,7 +23,10 @@ export function flakiness(runs: readonly Run[]): Flakiness {
     .map((r) => r.id);
 
   const sameShaFlips: Flakiness['sameShaFlips'] = [];
-  for (const group of groupBy(runs, (r) => `${r.workflowId}:${r.headSha}`).values()) {
+  // Scheduled and dynamic runs (Dependabot, Pages, CodeQL) check the outside world on an unchanged commit, so
+  // their results change with it: a flip there is not a flaky check of the code.
+  const codeRuns = runs.filter((r) => !WORLD_EVENTS.has(r.event));
+  for (const group of groupBy(codeRuns, (r) => `${r.workflowId}:${r.headSha}`).values()) {
     const sorted = [...group].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const firstFail = sorted.findIndex((r) => FAILED.has(r.conclusion ?? ''));
     if (firstFail < 0) continue;
@@ -84,7 +93,7 @@ export const flakinessRules: Rule[] = [
           message: `${f.sameShaFlips.length} commits failed in one run and passed in a later run of the same workflow.`,
           evidence: f.sameShaFlips
             .slice(0, 10)
-            .map((x) => `${x.headSha.slice(0, 7)}: failed in ${x.failed.join(', ')}, passed in ${x.passed.join(', ')}`),
+            .map((x) => `${x.headSha.slice(0, 7)}: failed in ${ids(x.failed)}, passed in ${ids(x.passed)}`),
           fix: `${FIX} If the failure came from outside the code (a pull request base that moved, an outage), say so in the run's notes.`,
         },
       ];

@@ -9,3 +9,8 @@ export { pretty } from './reporters/pretty.js';
 export type * from './types.js';
 export { main, type CliDeps } from './main.js';
 export { findToken, parseRepo, resolveRepo, checkWorkflow, UsageError } from './auth.js';
+export { compareReports, resolvePoint, windows, type Comparison, type DeltaRow, type Point } from './compare.js';
+export { jobNamePattern, loadLocal, loadRemote, parseWorkflow, type Workflow, type Workflows } from './workflows.js';
+export { markdown, compareMarkdown } from './reporters/markdown.js';
+export { html, compareHtml } from './reporters/html.js';
+export { prettyCompare } from './reporters/pretty.js';

@@ -1,6 +1,7 @@
 // Renders assets/demo.svg, an animated terminal, from a REAL cipulse run. The run history is a seeded, made-up
 // repository (acme/shop) served by an offline fetch, so the picture shows exactly what the CLI prints and never
 // exposes anyone's private CI. Run: npm run assets (after npm run build)
+import { Buffer } from 'node:buffer';
 import { writeFileSync } from 'node:fs';
 
 process.env.FORCE_COLOR = '1';
@@ -35,6 +36,60 @@ const TAIL = () => [
   ['Post Run actions/checkout@v4', 1],
   ['Complete job', 0],
 ];
+/** The workflow the demo history ran: no cancel-in-progress, no install cache, and a test retry hiding flakes. */
+const CI_YML = `name: CI
+on: [pull_request, push]
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+      - run: npm run lint
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+      - run: npm run typecheck
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+      - run: npm test
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+      - run: npm run build
+  e2e:
+    name: E2E (Playwright)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+      - run: npx playwright test --retries=2
+`;
+
 const JOBS = [
   { name: 'Lint', steps: () => [...SETUP(), ['Run npm run lint', jitter(14, 3)], ...TAIL()] },
   { name: 'Typecheck', steps: () => [...SETUP(), ['Run npm run typecheck', jitter(27, 5)], ...TAIL()] },
@@ -46,7 +101,7 @@ const JOBS = [
     steps: () => [
       ...SETUP(),
       ['Install Playwright browsers', jitter(34, 6)],
-      ['Run npx playwright test', jitter(104, 30)],
+      ['Run npx playwright test --retries=2', jitter(104, 30)],
       ...TAIL(),
     ],
   },
@@ -111,6 +166,12 @@ async function fetch(url) {
   if ((m = /runs\/(\d+)\/attempts\/(\d+)\/jobs$/.exec(u.pathname)))
     return respond(200, { jobs: fixture.jobs[`${m[1]}/${m[2]}`] });
   if ((m = /runs\/(\d+)\/attempts\/(\d+)$/.exec(u.pathname))) return respond(200, fixture.attempts[`${m[1]}/${m[2]}`]);
+  if (u.pathname.endsWith('/contents/.github/workflows')) {
+    return respond(200, [{ name: 'ci.yml', path: '.github/workflows/ci.yml', type: 'file', size: CI_YML.length }]);
+  }
+  if (u.pathname.endsWith('/contents/.github/workflows/ci.yml')) {
+    return respond(200, { encoding: 'base64', content: Buffer.from(CI_YML).toString('base64') });
+  }
   if (u.pathname.endsWith('/runs')) {
     const next = new URL(url);
     next.searchParams.set('page', String(page + 1));
@@ -121,8 +182,9 @@ async function fetch(url) {
 }
 
 let text = '';
-const asJson = process.argv.includes('--json'); // prints the JSON report instead, for the README example
-await main(['acme/shop', '--workflow', 'ci.yml', '--runs', '120', ...(asJson ? ['--json'] : [])], {
+// --json, --markdown or --html prints that report instead, for the README examples and screenshots.
+const asFormat = ['--json', '--markdown', '--html'].find((f) => process.argv.includes(f));
+await main(['acme/shop', '--workflow', 'ci.yml', '--runs', '120', ...(asFormat ? [asFormat] : [])], {
   fetch,
   env: { GITHUB_TOKEN: 'demo' },
   exec: () => '',
@@ -130,7 +192,7 @@ await main(['acme/shop', '--workflow', 'ci.yml', '--runs', '120', ...(asJson ? [
   stdout: (s) => (text += s),
   stderr: (s) => (text += s),
 });
-if (asJson) {
+if (asFormat) {
   process.stdout.write(text);
 } else {
   writeFileSync(new URL('../assets/demo.svg', import.meta.url), terminal(text));

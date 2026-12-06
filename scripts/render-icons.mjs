@@ -25,6 +25,8 @@ const ICONS = {
   star: ['star', '#d29922'],
   license: ['scale', BLUE],
   pulse: ['heart-pulse', '#f85149'],
+  compare: ['git-compare', '#3fb950'],
+  formats: ['file-text', BLUE],
 };
 /** Small filled dots for the bucket legend and statuses. */
 const DOTS = {

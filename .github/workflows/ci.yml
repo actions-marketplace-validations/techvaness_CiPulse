@@ -51,15 +51,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Informational until the markdown reporter (v0.2) and enough history exist: the report goes to the job
-      # summary and never gates. See TODO.md.
+      # Informational until there is enough history to gate on: the report goes to the job summary. See TODO.md.
       - name: Audit the last 50 runs of this workflow
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo '## cipulse on its own CI'
-            echo '```'
-            NO_COLOR=1 node dist/cli.js "${{ github.repository }}" --workflow ci.yml --runs 50 --fail-on never --no-cache
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: node dist/cli.js "${{ github.repository }}" --workflow ci.yml --runs 50 --markdown --fail-on never --no-cache >> "$GITHUB_STEP_SUMMARY"

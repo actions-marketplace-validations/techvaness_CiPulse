@@ -66,6 +66,8 @@ npx cipulse                                   # the origin remote of the current
 npx cipulse owner/repo --workflow ci.yml      # one workflow of any repository you can read
 npx cipulse owner/repo -w ci.yml --runs 300   # a longer window (default 150 completed runs)
 npx cipulse owner/repo --json -o ci.json      # the full report, every run included, as JSON
+npx cipulse owner/repo --html -o ci.html      # a self-contained page to share: sortable tables, no network
+npx cipulse compare -w ci.yml --after a1b2c3d # before and after a change, for the speed-up PR
 ```
 
 No install needed. Requires Node 20 or newer and a GitHub token (see [Authentication](#-authentication-and-privacy)):
@@ -81,13 +83,17 @@ if you use the GitHub CLI and are signed in, it just works.
 | `[repo]` | `owner/repo` or a github.com URL. Defaults to the `origin` remote of the current folder. |
 | `-w, --workflow <file>` | A workflow file name (`ci.yml`) or id. Default: every workflow. |
 | `-n, --runs <n>` | How many completed runs to read, newest first. Default: `150`. |
-| `-f, --format <format>` | `pretty` (default) or `json`. Markdown and HTML arrive in v0.2. |
-| `--json` | Shorthand for `--format json`. |
+| `-f, --format <format>` | `pretty` (default), `json`, `markdown` or `html`. |
+| `--json`, `--markdown`, `--html` | Shorthands for `--format`. |
 | `-o, --output <file>` | Write the report to a file instead of the terminal. |
 | `--fail-on <fail\|warn\|never>` | Exit with code 1 when a finding is at or above this level. Default: `fail`. |
 | `-v, --verbose` | Show passing findings too. |
 | `--no-cache` | Do not read or write the cache in `~/.cache/cipulse`. |
+| `--no-workflows` | Do not read the workflow files: skips the YAML and honesty rules. |
+| `--ci-audit-buckets` | Sort steps exactly as `ci_audit.py` does (see the [FAQ](#-faq)). |
 | `--list-rules` | List every rule and exit. |
+
+**`cipulse compare [repo] --before <date|sha> --after <date|sha>`** takes the same options. Give one point or both: runs created before the first and from the second on are compared, up to `--runs` (default 50) in each window.
 
 **Exit codes:** `0` nothing at or above `--fail-on` · `1` a finding at or above it · `2` a usage, auth or network error.
 
@@ -147,24 +153,44 @@ These outrank speed, in cipulse's findings and in this project:
    the same checks with less waste.
 3. **The full suite runs before anything reaches main.**
 
-cipulse will never suggest a fix that breaks one of them. Workflow rules that flag `continue-on-error`, retry
-actions and timeouts far above the observed p95 as FAIL arrive in v0.2.
+cipulse will never suggest a fix that breaks one of them, and it reads your workflow files to catch the ways CI
+is made to lie: `continue-on-error` on a check, retry actions and test-runner retry flags, retry loops, and
+timeouts padded far above any real run.
+
+| Pattern in the workflow | <img src="assets/icons/dot-red.svg" width="10" alt=""> FAIL | <img src="assets/icons/dot-yellow.svg" width="10" alt=""> WARN |
+| :-- | :-- | :-- |
+| `continue-on-error` | literally `true` on a test, lint, typecheck, build or audit step or job | an expression, or a step that checks nothing (a notification) |
+| Retries | a retry action (`nick-fields/retry` and friends), `--retries=2`, `--reruns`, `retry: 2` | a shell loop that reruns a test command |
+| `timeout-minutes` | | above 10x the job's p95 and 30 minutes over it |
+
+Network retries (`curl --retry`, `wget --tries`) and `--retries=0` are fine and pass. The timeout rule is a WARN,
+not a FAIL: a generous hang guard hides nothing on its own, it only lets a hung job burn minutes.
 
 ## <img src="assets/icons/rules.svg" width="24" height="24" alt=""> Findings
 
-| Rule | Reads | Fires when |
-| :-- | :-- | :-- |
-| `runs/never-ran` | runs | Runs ended before any job ran a step. FAIL when none in the window ran. |
-| `budget/pr-p50` | runs | Pull request wall time at p50 is over 1 minute. |
-| `budget/pr-p95` | runs | Pull request wall time at p95 is over 2 minutes. |
-| `budget/waiting` | jobs | A job waits more than 5 s for a runner at p50. |
-| `budget/setup` | jobs, steps | A job spends more than 15 s on setup at p50. |
-| `budget/slowest-job` | jobs | The slowest job takes more than 35 s at p50. |
-| `flaky/rerun-green` | runs, attempts | A run failed, was rerun, and passed. |
-| `flaky/same-sha-flip` | runs | The same commit failed in one run and passed in a later run of the same workflow. |
+| | Rule | Reads | Fires when |
+| :-: | :-- | :-- | :-- |
+| <img src="assets/icons/pulse.svg" width="16" alt=""> | `runs/never-ran` | runs | Runs ended before any job ran a step. FAIL when none in the window ran. |
+| <img src="assets/icons/budgets.svg" width="16" alt=""> | `budget/pr-p50` | runs | Pull request wall time at p50 is over 1 minute. |
+| <img src="assets/icons/budgets.svg" width="16" alt=""> | `budget/pr-p95` | runs | Pull request wall time at p95 is over 2 minutes. |
+| <img src="assets/icons/budgets.svg" width="16" alt=""> | `budget/waiting` | jobs | A job waits more than 5 s for a runner at p50. |
+| <img src="assets/icons/budgets.svg" width="16" alt=""> | `budget/setup` | jobs, steps | A job spends more than 15 s on setup at p50. |
+| <img src="assets/icons/budgets.svg" width="16" alt=""> | `budget/slowest-job` | jobs | The slowest job takes more than 35 s at p50. |
+| <img src="assets/icons/anatomy.svg" width="16" alt=""> | `work/repeated-install` | steps | Each run installs dependencies in 2 or more jobs, over 15 s each at p50. |
+| <img src="assets/icons/anatomy.svg" width="16" alt=""> | `work/long-pole` | jobs | Jobs are queued only when one slow job (over 35 s) finishes, in at least half the runs. |
+| <img src="assets/icons/ci.svg" width="16" alt=""> | `workflow/cancel-in-progress` | YAML | A pull request workflow does not cancel a run that a newer push superseded. |
+| <img src="assets/icons/ci.svg" width="16" alt=""> | `workflow/dependency-cache` | YAML, jobs | A job runs `npm ci`, `pnpm install`, `pip install`, `composer install` or `bundle install` with no cache. |
+| <img src="assets/icons/ci.svg" width="16" alt=""> | `workflow/full-clone` | YAML | `fetch-depth: 0` where no step reads the history (tags, changelogs, gitleaks and affected builds are recognised). |
+| <img src="assets/icons/ci.svg" width="16" alt=""> | `tests/forced-serial` | YAML, steps | `--runInBand`, `--workers=1`, `--no-file-parallelism` or similar on a runner with more cores. |
+| <img src="assets/icons/honesty.svg" width="16" alt=""> | `honesty/continue-on-error` | YAML | A check may fail without failing the run. |
+| <img src="assets/icons/honesty.svg" width="16" alt=""> | `honesty/retry` | YAML | Failing tests or steps are retried until they pass. |
+| <img src="assets/icons/honesty.svg" width="16" alt=""> | `honesty/timeout-padding` | YAML, jobs | `timeout-minutes` is far above any real run. |
+| <img src="assets/icons/flaky.svg" width="16" alt=""> | `flaky/rerun-green` | runs, attempts | A run failed, was rerun, and passed. |
+| <img src="assets/icons/flaky.svg" width="16" alt=""> | `flaky/same-sha-flip` | runs | The same commit failed in one run and passed in a later run of the same workflow (scheduled and Dependabot runs, which check the outside world, are left out). |
 
-Run `npx cipulse --list-rules` for the current list. More rules (repeated installs across jobs, one long job that
-everything waits on, serial tests on 2-vCPU runners, and the workflow YAML rules) are on the [roadmap](#-roadmap).
+The YAML rules read `.github/workflows` from your checkout when it is the repository being audited, or through the
+GitHub API at the newest run's commit otherwise. The report says which (`2 workflow files read from local
+checkout`), so a silent rule is never mistaken for a passing one. Run `npx cipulse --list-rules` for the current list.
 
 ## <img src="assets/icons/cost.svg" width="24" height="24" alt=""> The cost estimate
 
@@ -197,6 +223,50 @@ minutes, discounts and larger-runner sizes are not visible through the API.
 
 The full list of guarantees is in [SECURITY.md](SECURITY.md).
 
+## <img src="assets/icons/compare.svg" width="24" height="24" alt=""> Before and after: `cipulse compare`
+
+Every speed-up should arrive as one small pull request with numbers from real runs. Merge the change, let a few
+runs finish, then:
+
+```bash
+npx cipulse compare -w ci.yml --after a1b2c3d                      # runs before that commit landed vs from it on
+npx cipulse compare -w ci.yml --before 2026-11-15 --after 2026-11-22 --markdown
+```
+
+A point is a date (`2026-11-15`, or a full ISO time) or a commit SHA, which is read as the time it was committed.
+`--markdown` prints a table to paste straight into the pull request (illustrative numbers):
+
+> ## CI before and after: acme/shop
+>
+> | | Before | After | Change |
+> | :-- | --: | --: | :-- |
+> | Result p50 (what the author waits for) | 4m 51s | 2m 02s | -2m 49s (-58%) ⬇️ |
+> | Worst setup p50 | 1m 24s | 12s | -1m 12s (-86%) ⬇️ |
+> | Billed minutes per run | 12.4 | 7.1 | -5.3 (-43%) ⬇️ |
+> | FAIL findings | 5 | 3 | -2 (-40%) ⬇️ |
+>
+> - [ ] Nothing is checked less: the same jobs, tests, lint rules and required checks ran in both windows.
+
+The checklist line is the point: the reviewer confirms the speed came from removing waste. cipulse notes windows
+under 10 runs (p95 is noise there) and any job that appears in only one window.
+
+## <img src="assets/icons/formats.svg" width="24" height="24" alt=""> Reports to share
+
+| Format | Use it for | Safe with hostile job names? |
+| :-- | :-- | :-- |
+| `pretty` | your terminal | control characters are stripped |
+| `--json` | scripts and dashboards: everything, every run included | escaped, including U+2028 |
+| `--markdown` | a job summary, an issue or a pull request comment | links, HTML, `@mentions` and pipes are neutralised |
+| `--html` | a page to send someone: one file, no network | data rendered as text only, under a strict CSP |
+
+<p align="center">
+  <img alt="The cipulse HTML report: tiles for the pull request p50 and p95, the slowest job, the estimated bill and the findings; a stacked bar of where the time goes; and a sortable per-job table" src="assets/html-report.png" width="900">
+</p>
+
+The HTML report is a single file with no external requests: tiles, a bar of where the time goes, sortable tables
+(click a header, or use the keyboard) with a sticky header and three densities, a step by step table of the slowest
+job, and findings you can filter and search. Its only script is allowed by hash in the Content Security Policy.
+
 ## <img src="assets/icons/ci.svg" width="24" height="24" alt=""> Use it in CI
 
 Until the GitHub Action ships (v0.3), a scheduled job gives you a weekly report in the job summary:
@@ -207,7 +277,7 @@ on:
   schedule: [{ cron: '0 7 * * 1' }]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: read # the workflow files, for the YAML and honesty rules
   actions: read
 jobs:
   cipulse:
@@ -216,12 +286,7 @@ jobs:
       - name: Audit the last 150 runs of ci.yml
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo '```'
-            NO_COLOR=1 npx -y cipulse@0 "${{ github.repository }}" -w ci.yml --fail-on never
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: npx -y cipulse@0 "${{ github.repository }}" -w ci.yml --markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
 ```
 
 cipulse audits its own CI the same way: see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
@@ -251,11 +316,12 @@ cipulse audits its own CI the same way: see [`.github/workflows/ci.yml`](.github
 The same pieces are exported for scripts:
 
 ```ts
-import { createClient, collect, buildReport, pretty } from 'cipulse';
+import { createClient, collect, buildReport, loadRemote, markdown } from 'cipulse';
 
 const client = createClient({ token: process.env.GITHUB_TOKEN! });
 const { runs, publicRepo } = await collect(client, { repo: 'owner/repo', workflow: 'ci.yml', runs: 150 });
-console.log(pretty(buildReport({ repo: 'owner/repo', workflow: 'ci.yml', runs, publicRepo })));
+const workflows = await loadRemote(client, 'owner/repo', runs[0]!.headSha, 'ci.yml');
+console.log(markdown(buildReport({ repo: 'owner/repo', workflow: 'ci.yml', runs, publicRepo, workflows })));
 ```
 
 </details>
@@ -263,14 +329,15 @@ console.log(pretty(buildReport({ repo: 'owner/repo', workflow: 'ci.yml', runs, p
 ## <img src="assets/icons/faq.svg" width="24" height="24" alt=""> FAQ
 
 <details>
-<summary><b>Why is my <code>Run npm ci</code> step counted as running, not setup?</b></summary>
+<summary><b>Is <code>Run npm ci</code> setup or running?</b></summary>
 
 <br>
 
-Steps are sorted by name, with the same patterns as the `ci_audit.py` script cipulse grew from, and cipulse's
-numbers are tested to match it to within a second. `install` only counts at the start of a name, so
-`Install dependencies` is setup but `Run npm ci` is not. A smarter classifier is planned for v0.2, as a deliberate
-and documented change. Until then, naming the step (`- name: Install dependencies`) fixes it.
+Setup, since v0.2. The `ci_audit.py` script cipulse grew from only counted steps whose name starts with `install`,
+so an unnamed `run: npm ci` (shown by GitHub as `Run npm ci`) landed in running and hid the biggest setup cost.
+cipulse now also counts the usual install commands (`npm ci`, `pnpm install`, `yarn`, `pip install`, `poetry
+install`, `composer install`, `bundle install`, `go mod download`, `apt-get`, `playwright install`) as setup. To
+reproduce the script's numbers exactly, pass `--ci-audit-buckets`: the parity tests run that way.
 
 </details>
 
@@ -306,10 +373,9 @@ No. That is the one rule of this project. If you find a finding that does, it is
 ## <img src="assets/icons/roadmap.svg" width="24" height="24" alt=""> Roadmap
 
 - [x] **v0.1:** parity with `ci_audit.py`, budgets, flakiness, the cost estimate, pretty and JSON output.
-- [ ] **v0.2:** workflow YAML rules (no `cancel-in-progress` on pull requests, no dependency cache, `fetch-depth: 0`
-      where it is not needed), honesty flags as FAIL (`continue-on-error`, retry actions or loops, timeouts far
-      above p95), repeated installs across jobs, one long job everything waits on, `cipulse compare --before --after`
-      for the table a speed-up PR needs, and markdown and HTML reports.
+- [x] **v0.2:** workflow YAML rules (`cancel-in-progress`, dependency cache, needless full clones, forced serial
+      tests), honesty flags (`continue-on-error`, retries, padded timeouts), repeated installs, the long pole,
+      `cipulse compare --before --after`, and markdown and HTML reports.
 - [ ] **v0.3:** a GitHub Action that runs on a schedule, writes the job summary, and opens or updates one issue
       when p95 drifts 50% past budget.
 - [ ] **v1.0:** GitLab CI behind the same rule API.

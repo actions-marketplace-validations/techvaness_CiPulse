@@ -7,6 +7,7 @@ export interface Step {
   conclusion: string | null;
   /** Seconds, or null when the step never ran. */
   duration: number | null;
+  bucket: 'setup' | 'running' | 'teardown';
 }
 
 /** One job of one run attempt, split into the buckets a PR author waits through. */
@@ -36,6 +37,7 @@ export interface Run {
   id: number;
   workflowId: number;
   workflowName: string;
+  workflowPath: string | null;
   event: string;
   headSha: string;
   headBranch: string | null;
@@ -142,6 +144,8 @@ export interface Report {
   cost: Cost;
   outcomes: Outcomes;
   flakiness: Flakiness;
+  /** The workflow files the YAML rules read, or null when they were not read. */
+  workflows: { source: string; files: { path: string; error: string | null }[] } | null;
   findings: Finding[];
   counts: Record<Status, number>;
   runs: Run[];

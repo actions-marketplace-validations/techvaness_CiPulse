@@ -2,68 +2,17 @@ import { createRequire } from 'node:module';
 import { flakiness } from './rules/flakiness.js';
 import { builtinRules } from './rules/index.js';
 import type { AuditContext, Rule } from './rules/types.js';
-import { stepBucket } from './split.js';
-import { estimateCost, groupBy, percentiles } from './stats.js';
-import type { Bucket, Finding, Job, JobRow, Report, Run, Status, StepRow, TriggerRow } from './types.js';
+import { estimateCost } from './stats.js';
+import { buckets, jobRows, PR_EVENTS, stepRows, triggerRows } from './tables.js';
+import type { Finding, Job, Report, Run, Status } from './types.js';
+import type { Workflows } from './workflows.js';
+
+export { buckets, jobRows, stepRows, triggerRows } from './tables.js';
 
 const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
 export const VERSION = pkg.version;
 
 export type FailOn = 'fail' | 'warn' | 'never';
-
-const PR_EVENTS = new Set(['pull_request', 'pull_request_target', 'merge_group']);
-
-export function triggerRows(runs: readonly Run[]): TriggerRow[] {
-  const events = [...new Set(runs.map((r) => r.event))].sort();
-  return [...events, 'ALL'].map((event) => {
-    const sel = runs.filter((r) => event === 'ALL' || r.event === event).map((r) => r.wall);
-    return { event, ...percentiles(sel) };
-  });
-}
-
-/** Per job name: waiting, setup, running and total at p50 and p95. Sorted by name, like ci_audit.py. */
-export function jobRows(runs: readonly Run[]): JobRow[] {
-  const all = runs.flatMap((r) => r.jobs);
-  return [...groupBy(all, (j) => j.name).entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([name, js]) => ({
-      name,
-      n: js.length,
-      waiting: percentiles(js.map((j) => j.waiting)),
-      setup: percentiles(js.map((j) => j.setup)),
-      running: percentiles(js.map((j) => j.running)),
-      total: percentiles(js.map((j) => j.total)),
-    }));
-}
-
-/** Step by step p50 and p95 for one job name, in step order. */
-export function stepRows(runs: readonly Run[], jobName: string): StepRow[] {
-  const steps = runs.flatMap((r) => r.jobs.filter((j) => j.name === jobName).flatMap((j) => j.steps));
-  const order = new Map<string, number>();
-  for (const s of steps) order.set(s.name, Math.min(order.get(s.name) ?? Infinity, s.number));
-  return [...groupBy(steps, (s) => s.name).entries()]
-    .sort(([a], [b]) => order.get(a)! - order.get(b)!)
-    .map(([name, ss]) => ({
-      name,
-      n: ss.length,
-      duration: percentiles(ss.map((s) => s.duration)),
-      bucket: stepBucket(name),
-    }));
-}
-
-/** Seconds per bucket summed over every job. Waiting is queue time, which is not billed. */
-export function buckets(runs: readonly Run[]): Bucket[] {
-  const sum = { waiting: 0, setup: 0, running: 0, teardown: 0 };
-  for (const j of runs.flatMap((r) => r.jobs)) {
-    sum.waiting += j.waiting || 0;
-    sum.setup += j.setup || 0;
-    sum.running += j.running || 0;
-    sum.teardown += j.teardown || 0;
-  }
-  return (Object.keys(sum) as Bucket['bucket'][])
-    .map((bucket) => ({ bucket, seconds: sum[bucket] }))
-    .sort((a, b) => b.seconds - a.seconds);
-}
 
 export function runRules(ctx: AuditContext, rules: readonly Rule[] = builtinRules): Finding[] {
   const out: Finding[] = [];
@@ -88,6 +37,7 @@ export interface AuditInput {
   workflow: string | null;
   runs: Run[];
   publicRepo: boolean;
+  workflows?: Workflows | null;
   rules?: readonly Rule[];
 }
 
@@ -117,6 +67,7 @@ export function buildReport(input: AuditInput): Report {
     byTrigger: triggerRows(runs),
     jobs,
     prJobs,
+    workflows: input.workflows ?? null,
   };
   const findings = runRules(ctx, input.rules);
 
@@ -147,6 +98,12 @@ export function buildReport(input: AuditInput): Report {
     ),
     outcomes,
     flakiness: flakiness(all),
+    workflows: input.workflows
+      ? {
+          source: input.workflows.source,
+          files: input.workflows.files.map((f) => ({ path: f.path, error: f.error ?? null })),
+        }
+      : null,
     findings,
     counts,
     runs: all,

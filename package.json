@@ -1,6 +1,6 @@
 {
   "name": "cipulse",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An honest CI speed audit: p50 and p95 of every GitHub Actions job split into waiting, setup and running, checked against budgets, with the fix for each finding. Never suggests checking less.",
   "keywords": [
     "ci",
@@ -57,7 +57,8 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "picocolors": "^1.1.1"
+    "picocolors": "^1.1.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

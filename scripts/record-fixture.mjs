@@ -50,6 +50,7 @@ const recording = {
           'created_at',
           'head_sha',
           'head_branch',
+          'path',
         ]);
         if (anon) {
           run.head_sha = h(run.head_sha).slice(0, 40);

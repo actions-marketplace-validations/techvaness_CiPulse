@@ -4,39 +4,78 @@ import { dur, estimateCost, pct } from '../src/stats.js';
 import { apiJob } from './helpers.js';
 
 describe('splitJob', () => {
-  it('splits a job into waiting, setup, running and teardown', () => {
-    const j = splitJob(
-      apiJob({
-        name: 'test',
-        wait: 4,
-        steps: [
-          ['Set up job', 2],
-          ['Run actions/checkout@v4', 3],
-          ['Setup Node', 5],
-          ['Run npm ci', 10],
-          ['Run npm test', 30],
-          ['Post Setup Node', 1],
-          ['Complete job', 1],
-        ],
-      }),
-    );
+  const job = apiJob({
+    name: 'test',
+    wait: 4,
+    steps: [
+      ['Set up job', 2],
+      ['Run actions/checkout@v4', 3],
+      ['Setup Node', 5],
+      ['Run npm ci', 10],
+      ['Run npm test', 30],
+      ['Post Setup Node', 1],
+      ['Complete job', 1],
+    ],
+  });
+
+  it('splits a job into waiting, setup, running and teardown, counting `Run npm ci` as setup', () => {
+    const j = splitJob(job);
     expect(j.waiting).toBe(4);
-    expect(j.setup).toBe(10);
+    expect(j.setup).toBe(20);
     expect(j.teardown).toBe(2);
     expect(j.total).toBe(52);
+    expect(j.running).toBe(30);
+    expect(j.steps.map((s) => s.bucket)).toEqual([
+      'setup',
+      'setup',
+      'setup',
+      'setup',
+      'running',
+      'teardown',
+      'teardown',
+    ]);
+  });
+
+  it('splits exactly like ci_audit.py with the ci_audit classifier', () => {
+    const j = splitJob(job, 'ci_audit');
+    expect(j.setup).toBe(10);
     expect(j.running).toBe(40);
   });
 
   it('classifies steps exactly like ci_audit.py', () => {
-    expect(stepBucket('Set up job')).toBe('setup');
-    expect(stepBucket('Initialize containers')).toBe('setup');
-    expect(stepBucket('Install dependencies')).toBe('setup');
-    expect(stepBucket('Run pnpm install')).toBe('running'); // ^install only matches at the start
-    expect(stepBucket('Restore cache')).toBe('setup');
-    expect(stepBucket('Run dtolnay/rust-toolchain@stable')).toBe('setup');
-    expect(stepBucket('Post Run actions/checkout@v4')).toBe('teardown');
-    expect(stepBucket('Stop containers')).toBe('teardown');
-    expect(stepBucket('Run npm test')).toBe('running');
+    const b = (n: string) => stepBucket(n, 'ci_audit');
+    expect(b('Set up job')).toBe('setup');
+    expect(b('Initialize containers')).toBe('setup');
+    expect(b('Install dependencies')).toBe('setup');
+    expect(b('Run pnpm install')).toBe('running'); // ^install only matches at the start
+    expect(b('Restore cache')).toBe('setup');
+    expect(b('Run dtolnay/rust-toolchain@stable')).toBe('setup');
+    expect(b('Post Run actions/checkout@v4')).toBe('teardown');
+    expect(b('Stop containers')).toBe('teardown');
+    expect(b('Run npm test')).toBe('running');
+  });
+
+  it.each([
+    ['Run npm ci', 'setup'],
+    ['Run npm install --no-audit', 'setup'],
+    ['Run npm i', 'setup'],
+    ['Run pnpm install --frozen-lockfile', 'setup'],
+    ['Run yarn --frozen-lockfile', 'setup'],
+    ['Run yarn', 'setup'],
+    ['Run bun install', 'setup'],
+    ['Run pip install -r requirements.txt', 'setup'],
+    ['Run python -m pip install .', 'setup'],
+    ['Run composer install --no-interaction', 'setup'],
+    ['Run sudo apt-get update', 'setup'],
+    ['Run npx playwright install --with-deps', 'setup'],
+    ['Run npm init -y', 'running'],
+    ['Run npm info x', 'running'],
+    ['Run npm test', 'running'],
+    ['Run yarn test', 'running'],
+    ['Run pnpm i18n:check', 'running'],
+    ['Run composer test', 'running'],
+  ])('cipulse classifier: %s is %s', (name, bucket) => {
+    expect(stepBucket(name)).toBe(bucket);
   });
 
   it('handles a job with no steps and missing timestamps', () => {

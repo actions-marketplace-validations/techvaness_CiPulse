@@ -1,6 +1,48 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.2.0 (unreleased)
+
+cipulse now reads your workflow files, and shows the numbers a speed-up pull request needs.
+
+**Workflow rules** (from the checkout when it is the audited repository, else through the API at the newest run's
+commit; the report says which, and `--no-workflows` skips them)
+
+- `workflow/cancel-in-progress`: a pull request workflow that keeps running after a newer push.
+- `workflow/dependency-cache`: `npm ci`, `pnpm install`, `pip install`, `composer install` or `bundle install` with
+  no cache, one finding per workflow. Global tool installs (`npm install -g`) are not counted.
+- `workflow/full-clone`: `fetch-depth: 0` where no step reads the history.
+- `tests/forced-serial`: `--runInBand`, `--workers=1` and friends, with the step's p50.
+
+**Honesty rules**
+
+- `honesty/continue-on-error`: FAIL when a check step or job is literally allowed to fail, WARN otherwise.
+- `honesty/retry`: FAIL for retry actions and test-runner retry flags, WARN for shell retry loops. Network retries
+  (`curl --retry`) pass.
+- `honesty/timeout-padding`: WARN when `timeout-minutes` is above 10x the job's p95 and 30 minutes over it. The
+  plan said FAIL; a padded hang guard hides no failure by itself, so it warns.
+
+**Run data rules**
+
+- `work/repeated-install`: dependencies installed in 2 or more jobs of every run, over 15 s each.
+- `work/long-pole`: one slow job the others are queued behind, found from job timestamps.
+
+**Compare and reports**
+
+- `cipulse compare --before <date|sha> --after <date|sha>`: result p50 and p95, slowest job, worst setup and
+  waiting, billed minutes and cost per run, reruns and findings, per job, with notes on small windows and changed
+  jobs. Uses GitHub's `created` filter, so only the two windows are read.
+- `--markdown` (escaped for job summaries, issues and pull requests) and `--html` (one file, no network, sortable
+  tables, strict CSP) for both commands.
+
+**Changed**
+
+- Install commands (`Run npm ci`, `Run pnpm install`, `Run pip install` and more) now count as setup. Pass
+  `--ci-audit-buckets` for the exact `ci_audit.py` split; the parity tests use it.
+- `flaky/same-sha-flip` leaves out scheduled and Dependabot (`dynamic`) runs, which check the outside world on an
+  unchanged commit, and shortens long run lists.
+- The report header says where the workflow files came from.
+
+## 0.1.0 (2026-12-06)
 
 First release: a port of the fast-honest-ci `ci_audit.py` script to a TypeScript CLI, with budgets, flakiness and
 a cost estimate.

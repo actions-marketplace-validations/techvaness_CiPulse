@@ -219,6 +219,7 @@ exports[`reporter snapshots > json 1`] = `
     "rerunsGreen": [],
     "sameShaFlips": []
   },
+  "workflows": null,
   "findings": [
     {
       "id": "runs/never-ran",
@@ -297,6 +298,7 @@ exports[`reporter snapshots > pretty 1`] = `
 "
   cipulse v<version>  techvaness/Claude-Code-Wrap  (all workflows)
   4 completed runs, 2026-12-06 to 2026-12-06  (2 never started and are left out)
+  workflow files not read: YAML and honesty rules skipped
 
   Whole run: what the author waits for, by trigger
     trigger                 runs      p50       p95

@@ -3,7 +3,9 @@ import { BUDGETS } from '../rules/budgets.js';
 import { against } from '../rules/types.js';
 import { dur } from '../stats.js';
 import { plural, printable } from '../text.js';
+import type { Comparison, DeltaRow, Point } from '../compare.js';
 import type { Percentiles, Report, Status } from '../types.js';
+import { change } from './markdown.js';
 
 const ICON: Record<Status, string> = { FAIL: '✖', WARN: '▲', INFO: 'ℹ', PASS: '✔' };
 const ORDER: Record<Status, number> = { FAIL: 0, WARN: 1, INFO: 2, PASS: 3 };
@@ -76,6 +78,7 @@ export function pretty(report: Report, verbose = false): string {
         ? pc.yellow(`  (${report.window.runs - report.window.measured} never started and are left out)`)
         : ''),
   );
+  out.push(`  ${pc.dim(workflowLine(report))}`);
 
   if (report.window.measured > 0) {
     timings(report, out, h);
@@ -183,4 +186,56 @@ function timings(report: Report, out: string[], h: (s: string) => void): void {
     );
   }
   for (const line of wrap(c.note, WRAP - 4)) out.push(pc.dim(`    ${line}`));
+}
+
+/** The before and after comparison for the terminal. Faster is green, slower is red. */
+export function prettyCompare(c: Comparison): string {
+  const out: string[] = [''];
+  out.push(
+    `  ${pc.bold('cipulse compare')} ${pc.dim(`v${c.before.version}`)}  ${c.repo}  ${pc.dim(c.workflow ?? '(all workflows)')}`,
+  );
+  const win = (label: string, r: Report, p?: Point) =>
+    `  ${pc.dim(`${label.padEnd(7)} ${plural(r.window.measured, 'run')}, ${r.window.from} to ${r.window.to}`)}${p ? pc.dim(`  (${p.kind} ${printable(p.input)})`) : ''}`;
+  out.push(win('before', c.before, c.points.before));
+  out.push(win('after', c.after, c.points.after));
+  out.push('');
+  const W = 40;
+  const line = (label: string, b: string, a: string, ch: string) =>
+    `    ${name(label, W)}${b.padStart(10)}  ${a.padStart(10)}  ${ch}`;
+  out.push(pc.dim(line('', 'before', 'after', 'change')));
+  const fmt = (v: number | null, unit: DeltaRow['unit']) =>
+    v === null
+      ? '-'
+      : unit === 'seconds'
+        ? dur(v)
+        : unit === 'usd'
+          ? `$${v.toFixed(3)}`
+          : unit === 'minutes'
+            ? v.toFixed(1)
+            : String(v);
+  const paintChange = (r: DeltaRow) => {
+    const t = change(r);
+    if (r.change === null || r.change === 0) return pc.dim(t);
+    return r.change < 0 ? pc.green(t) : pc.red(t);
+  };
+  for (const r of c.summary) out.push(line(r.label, fmt(r.before, r.unit), fmt(r.after, r.unit), paintChange(r)));
+  out.push('');
+  out.push(`  ${pc.bold('Per job, total p50')}`);
+  for (const j of c.jobs) out.push(line(j.label, dur(j.before), dur(j.after), paintChange(j)));
+  for (const n of c.notes) {
+    out.push('');
+    for (const l of wrap(printable(n), WRAP - 4)) out.push(`  ${pc.yellow(l)}`);
+  }
+  out.push('');
+  out.push(pc.dim('  Paste it into the pull request with --markdown, and show that nothing is checked less.'));
+  out.push('');
+  return out.join('\n');
+}
+
+/** Where the YAML rules got their input, so a silent rule is never mistaken for a passing one. */
+export function workflowLine(r: Report): string {
+  if (!r.workflows) return 'workflow files not read: YAML and honesty rules skipped';
+  const ok = r.workflows.files.filter((f) => !f.error).length;
+  const bad = r.workflows.files.length - ok;
+  return `${plural(ok, 'workflow file')} read from ${r.workflows.source}${bad ? `, ${bad} could not be parsed` : ''}`;
 }

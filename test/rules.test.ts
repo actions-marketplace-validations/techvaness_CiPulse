@@ -127,6 +127,32 @@ describe('flakiness rules', () => {
     expect(f?.message).toMatch(/^1 commits/);
     expect(f?.evidence).toEqual(['aaaaaaa: failed in 1, passed in 2']);
   });
+
+  // Seen on a real repository: Dependabot update runs (event `dynamic`) fail and pass on an unchanged main commit
+  // as the registries change. That is not a flaky check of the code.
+  it.each(['schedule', 'dynamic'])('ignores %s runs, which check the outside world', (event) => {
+    const fx = makeFixture([
+      { id: 1, event, sha: 'd'.repeat(40), conclusion: 'failure', at: 0, jobs: [job('t', 1, 5, 10)] },
+      { id: 2, event, sha: 'd'.repeat(40), conclusion: 'success', at: 600, jobs: [job('t', 1, 5, 10)] },
+    ]);
+    expect(find(report(fx), 'flaky/same-sha-flip')?.status).toBe('PASS');
+  });
+
+  it('keeps long run lists short', () => {
+    const fx = makeFixture([
+      ...[1, 2, 3, 4, 5].map((id) => ({
+        id,
+        sha: 'e'.repeat(40),
+        conclusion: 'failure',
+        at: id * 60,
+        jobs: [job('t', 1, 5, 10)],
+      })),
+      { id: 6, sha: 'e'.repeat(40), conclusion: 'success', at: 600, jobs: [job('t', 1, 5, 10)] },
+    ]);
+    expect(find(report(fx), 'flaky/same-sha-flip')?.evidence).toEqual([
+      'eeeeeee: failed in 1, 2, 3 and 2 more, passed in 6',
+    ]);
+  });
 });
 
 describe('report tables', () => {

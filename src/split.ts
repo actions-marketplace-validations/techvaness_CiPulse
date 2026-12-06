@@ -1,5 +1,7 @@
 import type { Job, RunnerKind, Step } from './types.js';
 
+type Bucket = Step['bucket'];
+
 /**
  * Steps that prepare a job rather than check anything. Port of SETUP_PATTERNS in the fast-honest-ci
  * skill's ci_audit.py: keep the two in step so their numbers stay comparable.
@@ -53,9 +55,19 @@ export function secs(a: number | null, b: number | null): number | null {
   return a === null || b === null ? null : (b - a) / 1000;
 }
 
-export function stepBucket(name: string): 'setup' | 'running' | 'teardown' {
+/**
+ * Unnamed `run:` steps show as `Run <first line>`, so `Run npm ci` slips past `^install`. cipulse's default
+ * classifier also counts dependency installs by command. `ci_audit` keeps the script's patterns exactly.
+ */
+export const INSTALL_RE =
+  /^run (sudo )?(npm (ci|install|i)\b|pnpm (install|i)\b|yarn( install)?( --|$)|yarn install|bun install\b|(python3? -m )?pip3? install\b|poetry install\b|uv (sync|pip install)\b|composer install\b|bundle install\b|go mod download\b|apt-get (update|install)\b|npx playwright install\b)/i;
+
+export type Classifier = 'cipulse' | 'ci_audit';
+
+export function stepBucket(name: string, classifier: Classifier = 'cipulse'): Bucket {
   if (TEARDOWN_RE.test(name)) return 'teardown';
   if (SETUP_RE.test(name)) return 'setup';
+  if (classifier === 'cipulse' && INSTALL_RE.test(name)) return 'setup';
   return 'running';
 }
 
@@ -77,7 +89,7 @@ export function runnerKind(labels: readonly string[] | undefined): RunnerKind {
 }
 
 /** Port of split_job: waiting, setup, running, teardown and total for one job, in seconds. */
-export function splitJob(job: ApiJob): Job {
+export function splitJob(job: ApiJob, classifier: Classifier = 'cipulse'): Job {
   const created = ts(job.created_at);
   const started = ts(job.started_at);
   const done = ts(job.completed_at);
@@ -88,10 +100,10 @@ export function splitJob(job: ApiJob): Job {
   for (const st of job.steps ?? []) {
     const raw = secs(ts(st.started_at), ts(st.completed_at));
     const d = raw || 0;
-    const bucket = stepBucket(st.name);
+    const bucket = stepBucket(st.name, classifier);
     if (bucket === 'teardown') teardown += d;
     else if (bucket === 'setup') setup += d;
-    steps.push({ name: st.name, number: st.number, conclusion: st.conclusion, duration: raw });
+    steps.push({ name: st.name, number: st.number, conclusion: st.conclusion, duration: raw, bucket });
   }
   const total = secs(started, done);
   const running = total === null ? null : Math.max(total - setup - teardown, 0);

@@ -19,23 +19,22 @@
 
 - [ ] Run on the owner's other repositories (Lawnovus, SwapSmart, Akyedie) and record each false lead as a fixture.
       SchoolMGT (PGFSC, private) was audited: parity holds on 111 runs, and its 4 never-started runs are reported.
-- [ ] Dogfood gate: once there is enough history and the markdown reporter exists, make the self-audit fail CI on
-      `--fail-on fail` instead of only writing the summary.
+- [ ] Dogfood gate: the self-audit now writes markdown to the summary; once there is enough history, make it fail
+      CI on `--fail-on fail`.
 - [ ] A terminal GIF fallback for clients that do not animate SVG (the npm website).
 
 ## v0.2
 
-- [ ] Setup classifier that also knows `npm ci`, `pnpm install`, `yarn install`, `bun install`, `composer install`
-      (`^install` misses `Run npm ci`). A deliberate break from `ci_audit.py` parity: document it, keep the parity
-      test on the old classifier behind an option.
-- [ ] Run-data rules: the same install or compile step repeated across jobs (needs the workflow matrix to avoid
-      false leads), one long job everything waits on (`needs` chains), tests running serially on 2-vCPU runners.
-- [ ] Workflow YAML rules (add the `yaml` dependency): no `concurrency` with `cancel-in-progress` on pull request
-      workflows, no dependency cache, `fetch-depth: 0` where not needed.
-- [ ] Honesty flags as FAIL: `continue-on-error`, retry actions or loops, `timeout-minutes` far above observed p95.
-- [ ] `cipulse compare --before <date|sha> --after <date|sha>`.
-- [ ] Markdown reporter (reuse prodready's `escape()` and `code()`: names are attacker-controllable) and HTML
-      reporter (prodready's shell and CSP).
+- [x] Setup classifier with install commands; `--ci-audit-buckets` keeps the old split for parity.
+- [x] Workflow YAML rules, honesty rules, `work/repeated-install`, `work/long-pole`.
+- [x] `cipulse compare`, markdown and HTML reporters.
+- [x] Tried on SchoolMGT, SwapSmart and cipulse itself (2026-12-06). False leads fixed with tests: Dependabot
+      `dynamic` runs counted as flaky, `npm install -g` counted as a dependency install, every job created after
+      another counted as waiting on it, one cache finding per job.
+- [ ] Release 0.2.0: needs the owner (npm one-time password from this PC, or trusted publishing once the billing
+      lock is fixed and the release workflow can run).
+- [ ] `budget/slowest-job` without `-w` can name a Dependabot job; consider leaving `dynamic` runs out of budgets.
+- [ ] `tests/forced-serial` cannot see a serial setting in a config file (`vitest.config`, `jest.config`).
 
 ## v0.3 and later
 

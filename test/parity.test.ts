@@ -17,7 +17,7 @@ interface PyOut {
  * agree to within a second. Jobs that never ran are kept here because the Python script keeps them.
  */
 function checkParity(fx: Fixture, py: PyOut): void {
-  const runs = fx.runs.map((r) => toRun(r, fx.jobs[`${r.id}/${r.run_attempt}`] ?? []));
+  const runs = fx.runs.map((r) => toRun(r, fx.jobs[`${r.id}/${r.run_attempt}`] ?? [], 'ci_audit'));
   const close = (a: number | null, b: number | null) => {
     if (a === null || b === null) expect(a).toBe(b);
     else expect(Math.abs(a - b)).toBeLessThanOrEqual(1);

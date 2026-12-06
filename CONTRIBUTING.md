@@ -18,24 +18,27 @@ You need Node 20 or newer.
 
 ## Where things live
 
-| Path              | What's there                                                                                           |
-| :---------------- | :----------------------------------------------------------------------------------------------------- |
-| `src/github.ts`   | The API client: token header, api.github.com only, pagination, concurrency 8, rate limits, ETag cache. |
-| `src/collect.ts`  | Runs, then the jobs of each run attempt, normalised into `Run` and `Job`.                              |
-| `src/split.ts`    | Waiting, setup, running and teardown for one job. A port of `split_job` in `ci_audit.py`.              |
-| `src/stats.ts`    | Percentiles (a port of `pct`), grouping and the cost estimate.                                         |
-| `src/audit.ts`    | Builds the report from runs, and the exit code.                                                        |
-| `src/rules/`      | The findings. **Most contributions go here.**                                                          |
-| `src/reporters/`  | Terminal and JSON output.                                                                              |
-| `test/fixtures/`  | Recorded API answers from public repositories, plus `*.python.json`: what `ci_audit.py` says.          |
-| `test/helpers.ts` | `serveFixture()` (an offline api.github.com) and `makeFixture()` (runs from short specs).              |
-| `scripts/`        | The fixture recorder and the generators for the SVGs in `assets/`.                                     |
+| Path               | What's there                                                                                                     |
+| :----------------- | :--------------------------------------------------------------------------------------------------------------- |
+| `src/github.ts`    | The API client: token header, api.github.com only, pagination, concurrency 8, rate limits, ETag cache.           |
+| `src/collect.ts`   | Runs, then the jobs of each run attempt, normalised into `Run` and `Job`.                                        |
+| `src/split.ts`     | Waiting, setup, running and teardown for one job. A port of `split_job` in `ci_audit.py`, plus install commands. |
+| `src/stats.ts`     | Percentiles (a port of `pct`), grouping and the cost estimate.                                                   |
+| `src/tables.ts`    | The per trigger, per job and per step tables every report shows.                                                 |
+| `src/audit.ts`     | Builds the report from runs, and the exit code.                                                                  |
+| `src/workflows.ts` | Reads `.github/workflows` (checkout or contents API) and ties YAML jobs to run job names.                        |
+| `src/compare.ts`   | `cipulse compare`: resolves dates and commits, and the before and after rows.                                    |
+| `src/rules/`       | The findings. **Most contributions go here.**                                                                    |
+| `src/reporters/`   | Terminal, JSON, markdown and HTML output. Names are attacker-controlled: escape them.                            |
+| `test/fixtures/`   | Recorded API answers from public repositories, plus `*.python.json`: what `ci_audit.py` says.                    |
+| `test/helpers.ts`  | `serveFixture()` (an offline api.github.com, with contents and commits) and `makeFixture()`.                     |
+| `scripts/`         | The fixture recorder and the generators for the SVGs in `assets/`.                                               |
 
 ## Adding a rule
 
 1. Write it in `src/rules/<group>.ts` and add it to that file's list. A rule gets the runs and the tables already
    computed (`AuditContext`) and returns findings.
-2. Write tests in `test/rules.test.ts` with `makeFixture()`: the problem case, the passing case, and the case where
+2. Write tests in `test/rules.test.ts` (or `test/workflows.test.ts` for a rule that reads the YAML) with `makeFixture()`: the problem case, the passing case, and the case where
    the rule should stay silent.
 3. Run `npm run check`, then open a pull request.
 

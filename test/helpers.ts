@@ -13,6 +13,10 @@ export interface Fixture {
   /** Keyed `runId/attempt`. */
   jobs: Record<string, ApiJob[]>;
   attempts: Record<string, { conclusion: string | null }>;
+  /** Commit SHA to committer date, for `compare` points. */
+  commits?: Record<string, string>;
+  /** Workflow file name to YAML text, served through the contents API. */
+  workflows?: Record<string, string>;
 }
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
@@ -64,7 +68,44 @@ export function serveFixture(fx: Fixture, pageSize = 100): Served {
       const a = fx.attempts[`${m[1]}/${m[2]}`];
       return a ? respond(200, a) : respond(404, { message: 'Not Found' });
     }
-    if (/^\/repos\/[^/]+\/[^/]+\/actions\/(workflows\/[^/]+\/)?runs$/.test(p)) return paged('workflow_runs', fx.runs);
+    if (/^\/repos\/[^/]+\/[^/]+\/actions\/(workflows\/[^/]+\/)?runs$/.test(p)) {
+      // GitHub's `created` filter, in the two forms cipulse sends: `<ISO` and `>=ISO`.
+      const created = u.searchParams.get('created');
+      const cm = created ? /^(<|>=)(.+)$/.exec(created) : null;
+      const runs = cm
+        ? fx.runs.filter((r) =>
+            cm[1] === '<'
+              ? Date.parse(r.created_at) < Date.parse(cm[2]!)
+              : Date.parse(r.created_at) >= Date.parse(cm[2]!),
+          )
+        : fx.runs;
+      return paged('workflow_runs', runs);
+    }
+    if ((m = /^\/repos\/[^/]+\/[^/]+\/commits\/([0-9a-f]+)$/i.exec(p))) {
+      const hit = Object.entries(fx.commits ?? {}).find(([sha]) => sha.startsWith(m![1]!.toLowerCase()));
+      return hit
+        ? respond(200, { sha: hit[0], commit: { committer: { date: hit[1] } } })
+        : respond(404, { message: 'Not Found' });
+    }
+    if (/^\/repos\/[^/]+\/[^/]+\/contents\/\.github\/workflows$/.test(p)) {
+      const files = Object.keys(fx.workflows ?? {});
+      if (!files.length) return respond(404, { message: 'Not Found' });
+      return respond(
+        200,
+        files.map((name) => ({
+          name,
+          path: `.github/workflows/${name}`,
+          type: 'file',
+          size: fx.workflows![name]!.length,
+        })),
+      );
+    }
+    if ((m = /^\/repos\/[^/]+\/[^/]+\/contents\/\.github\/workflows\/([^/]+)$/.exec(p))) {
+      const text = fx.workflows?.[decodeURIComponent(m[1]!)];
+      return text === undefined
+        ? respond(404, { message: 'Not Found' })
+        : respond(200, { encoding: 'base64', content: Buffer.from(text).toString('base64') });
+    }
     if (/^\/repos\/[^/]+\/[^/]+$/.test(p)) return respond(200, fx.repo);
     return respond(404, { message: 'Not Found' });
   };
