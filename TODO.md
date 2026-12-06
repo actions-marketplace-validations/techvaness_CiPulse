@@ -31,8 +31,8 @@
 - [x] Tried on SchoolMGT, SwapSmart and cipulse itself (2026-12-06). False leads fixed with tests: Dependabot
       `dynamic` runs counted as flaky, `npm install -g` counted as a dependency install, every job created after
       another counted as waiting on it, one cache finding per job.
-- [ ] Release 0.2.0: needs the owner (npm one-time password from this PC, or trusted publishing once the billing
-      lock is fixed and the release workflow can run).
+- [x] 0.2.0 published to npm from this PC (2026-12-06, owner's one-time password). Do not tag `v0.2.0` either:
+      the release workflow would try to publish it again.
 - [ ] `budget/slowest-job` without `-w` can name a Dependabot job; consider leaving `dynamic` runs out of budgets.
 - [ ] `tests/forced-serial` cannot see a serial setting in a config file (`vitest.config`, `jest.config`).
 

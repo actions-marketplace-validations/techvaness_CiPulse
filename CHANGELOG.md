@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-06)
 
 cipulse now reads your workflow files, and shows the numbers a speed-up pull request needs.
 
