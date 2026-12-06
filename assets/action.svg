@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" role="img" aria-label="The cipulse action on a weekly schedule: pull request p95 rises past 3 minutes in week 3, so it opens an issue; it updates the issue in weeks 4 and 5; in week 6 p95 is down to 2m 30s and it closes the issue. Every run also writes the job summary, annotations, outputs and report files.">
+  <style>
+    .card { fill: #ffffff; stroke: #d0d7de; }
+    .h { font: 700 17px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1f2328; }
+    .b { font: 700 13px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1f2328; }
+    .sub { font: 400 11.5px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #59636e; }
+    .val { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #59636e; }
+    .mono { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #59636e; }
+    .budget { stroke: #2da44e; stroke-dasharray: 5 4; }
+    .fail { stroke: #cf222e; stroke-dasharray: 5 4; }
+    .axis { stroke: #d0d7de; }
+    .sep { stroke: #d0d7de; }
+    .chip { stroke-width: 1; }
+    .chip.opened { fill: #ffebe9; stroke: #cf222e; }
+    .chip.updated { fill: #fff8c5; stroke: #d29922; }
+    .chip.closed { fill: #dafbe1; stroke: #2da44e; }
+    .chipt { font: 600 11px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #1f2328; }
+    .bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); animation: grow .5s cubic-bezier(.2,.8,.2,1) forwards; }
+    @keyframes grow { to { transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .bar { animation: none; transform: none; } }
+    @media (prefers-color-scheme: dark) {
+      .card { fill: #0d1117; stroke: #30363d; }
+      .h, .b, .chipt { fill: #e6edf3; }
+      .sub, .val, .mono { fill: #8b949e; }
+      .axis, .sep { stroke: #30363d; }
+      .chip.opened { fill: #3d1214; }
+      .chip.updated { fill: #3b2e05; }
+      .chip.closed { fill: #0f2e18; }
+    }
+  </style>
+  <rect x=".5" y=".5" width="899" height="359" rx="14" class="card"/>
+  <text x="56" y="40" class="h">The action, once a week: pull request p95 and its one issue</text>
+  <line x1="88" y1="262" x2="544" y2="262" class="axis"/>
+  <line x1="88" y1="172" x2="544" y2="172" class="budget"/>
+  <text x="84" y="176" text-anchor="end" class="mono">budget 2m</text>
+  <line x1="88" y1="127" x2="544" y2="127" class="fail"/>
+  <text x="84" y="131" text-anchor="end" class="mono">issue 3m</text>
+  <rect x="96" y="179.5" width="44" height="82.5" rx="4" fill="#2da44e" class="bar" style="animation-delay:0.15s"/>
+    <text x="118" y="172.5" text-anchor="middle" class="val">1m 50s</text>
+    <text x="118" y="280" text-anchor="middle" class="sub">wk 1</text>
+    
+    <rect x="162" y="149.5" width="44" height="112.5" rx="4" fill="#d29922" class="bar" style="animation-delay:0.27s"/>
+    <text x="184" y="142.5" text-anchor="middle" class="val">2m 30s</text>
+    <text x="184" y="280" text-anchor="middle" class="sub">wk 2</text>
+    
+    <rect x="228" y="108.25" width="44" height="153.75" rx="4" fill="#cf222e" class="bar" style="animation-delay:0.39s"/>
+    <text x="250" y="101.25" text-anchor="middle" class="val">3m 25s</text>
+    <text x="250" y="280" text-anchor="middle" class="sub">wk 3</text>
+    <rect x="222" y="292" width="56" height="20" rx="10" class="chip opened"/>
+    <text x="250" y="306" text-anchor="middle" class="chipt">opened</text>
+    <rect x="294" y="88" width="44" height="174" rx="4" fill="#cf222e" class="bar" style="animation-delay:0.51s"/>
+    <text x="316" y="81" text-anchor="middle" class="val">3m 52s</text>
+    <text x="316" y="280" text-anchor="middle" class="sub">wk 4</text>
+    <rect x="288" y="292" width="56" height="20" rx="10" class="chip updated"/>
+    <text x="316" y="306" text-anchor="middle" class="chipt">updated</text>
+    <rect x="360" y="115" width="44" height="147" rx="4" fill="#cf222e" class="bar" style="animation-delay:0.63s"/>
+    <text x="382" y="108" text-anchor="middle" class="val">3m 16s</text>
+    <text x="382" y="280" text-anchor="middle" class="sub">wk 5</text>
+    <rect x="354" y="292" width="56" height="20" rx="10" class="chip updated"/>
+    <text x="382" y="306" text-anchor="middle" class="chipt">updated</text>
+    <rect x="426" y="149.5" width="44" height="112.5" rx="4" fill="#d29922" class="bar" style="animation-delay:0.75s"/>
+    <text x="448" y="142.5" text-anchor="middle" class="val">2m 30s</text>
+    <text x="448" y="280" text-anchor="middle" class="sub">wk 6</text>
+    <rect x="420" y="292" width="56" height="20" rx="10" class="chip closed"/>
+    <text x="448" y="306" text-anchor="middle" class="chipt">closed</text>
+    <rect x="492" y="183.25" width="44" height="78.75" rx="4" fill="#2da44e" class="bar" style="animation-delay:0.87s"/>
+    <text x="514" y="176.25" text-anchor="middle" class="val">1m 45s</text>
+    <text x="514" y="280" text-anchor="middle" class="sub">wk 7</text>
+    
+  <line x1="616" y1="66" x2="616" y2="320" class="sep"/>
+  <text x="640" y="66" class="b">Every run writes</text>
+  <circle cx="648" cy="92" r="6" fill="#2f81f7"/>
+  <text x="664" y="96" class="b">Job summary</text>
+  <text x="664" y="114" class="sub">the full markdown report</text>
+  <circle cx="648" cy="138" r="6" fill="#d29922"/>
+  <text x="664" y="142" class="b">Annotations</text>
+  <text x="664" y="160" class="sub">one per FAIL and WARN finding</text>
+  <circle cx="648" cy="184" r="6" fill="#2da44e"/>
+  <text x="664" y="188" class="b">Outputs</text>
+  <text x="664" y="206" class="sub">pr-p50, pr-p95, fails, warns</text>
+  <circle cx="648" cy="230" r="6" fill="#8250df"/>
+  <text x="664" y="234" class="b">Report files</text>
+  <text x="664" y="252" class="sub">JSON and HTML, ready to upload</text>
+  <circle cx="648" cy="276" r="6" fill="#cf222e"/>
+  <text x="664" y="280" class="b">One issue</text>
+  <text x="664" y="298" class="sub">opened, updated, closed by itself</text>
+</svg>

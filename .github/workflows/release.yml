@@ -37,7 +37,20 @@ jobs:
       - name: Tag matches package.json
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
       - run: npm run build
-      - run: npm publish --provenance --access public
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+      - name: The committed action bundle matches the source
+        run: git diff --exit-code -- action/
+      # A version already on npm (published from the owner's machine) is not published again, so tagging an old
+      # version, or a Marketplace release that creates the tag, is safe.
+      - name: Publish to npm unless this version is already there
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if npm view "cipulse@${VERSION}" version >/dev/null 2>&1; then
+            echo "cipulse@${VERSION} is already on npm: skipping."
+          else
+            npm publish --provenance --access public
+          fi
+      # A Marketplace release is created by hand on GitHub and already exists: leave it alone.
+      - name: GitHub release
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -9,7 +9,7 @@ const API = `https://${API_HOST}/`;
 /** The slice of the Fetch API cipulse uses, so tests can inject recorded responses. */
 export type FetchLike = (
   url: string,
-  init: { headers: Record<string, string> },
+  init: { headers: Record<string, string>; method?: string; body?: string },
 ) => Promise<{ status: number; headers: { get(name: string): string | null }; text(): Promise<string> }>;
 
 export type ErrorKind = 'auth' | 'not-found' | 'rate-limit' | 'network' | 'api';
@@ -52,6 +52,11 @@ export interface Client {
   get<T>(apiPath: string, opts?: RequestOptions): Promise<T>;
   /** Follows `Link: rel="next"` until `limit` items of `key` are collected or pages run out. */
   paginate<T>(apiPath: string, key: string, limit: number, opts?: RequestOptions): Promise<T[]>;
+  /**
+   * A write (POST or PATCH), used only by the GitHub Action to open, update and close its one issue. Never cached,
+   * and never retried after a network error or a 5xx: the write may have happened, and a retry would duplicate it.
+   */
+  send<T>(method: 'POST' | 'PATCH', apiPath: string, body: unknown): Promise<T>;
 }
 
 export function defaultCacheDir(): string {
@@ -147,8 +152,12 @@ export function createClient(opts: ClientOptions): Client {
 
   const clean = (s: string): string => redact(s, token);
 
-  async function request(url: string, ro: RequestOptions = {}): Promise<{ body: string; link: string | null }> {
-    const cached = readCache(url);
+  async function request(
+    url: string,
+    ro: RequestOptions = {},
+    write?: { method: 'POST' | 'PATCH'; body: string },
+  ): Promise<{ body: string; link: string | null }> {
+    const cached = write ? null : readCache(url);
     if (cached && ro.immutable) return { body: cached.body, link: cached.link };
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
@@ -157,13 +166,14 @@ export function createClient(opts: ClientOptions): Client {
       'User-Agent': opts.userAgent ?? 'cipulse',
     };
     if (cached) headers['If-None-Match'] = cached.etag;
+    if (write) headers['Content-Type'] = 'application/json';
 
     for (let attempt = 0; ; attempt++) {
       let res: Awaited<ReturnType<FetchLike>>;
       try {
-        res = await limit(() => doFetch(url, { headers }));
+        res = await limit(() => doFetch(url, write ? { headers, ...write } : { headers }));
       } catch (e) {
-        if (attempt < 2) {
+        if (attempt < 2 && !write) {
           await sleep(1000 * 2 ** attempt);
           continue;
         }
@@ -175,7 +185,7 @@ export function createClient(opts: ClientOptions): Client {
         const body = await res.text();
         const link = res.headers.get('link');
         const etag = res.headers.get('etag');
-        if (etag) writeCache(url, { etag, body, link });
+        if (etag && !write) writeCache(url, { etag, body, link });
         return { body, link };
       }
       const text = await res.text().catch(() => '');
@@ -206,7 +216,7 @@ export function createClient(opts: ClientOptions): Client {
         const when = reset ? ` It resets at ${new Date(reset * 1000).toISOString()}.` : '';
         throw new GitHubError(clean(`GitHub rate limit reached.${when}`), 'rate-limit', res.status);
       }
-      if (res.status >= 500 && attempt < 2) {
+      if (res.status >= 500 && attempt < 2 && !write) {
         await sleep(1000 * 2 ** attempt);
         continue;
       }
@@ -255,5 +265,14 @@ export function createClient(opts: ClientOptions): Client {
     return out.slice(0, max);
   }
 
-  return { get, paginate };
+  async function send<T>(method: 'POST' | 'PATCH', apiPath: string, payload: unknown): Promise<T> {
+    const { body } = await request(apiUrl(apiPath), {}, { method, body: JSON.stringify(payload) });
+    try {
+      return JSON.parse(body) as T;
+    } catch {
+      throw new GitHubError(`GitHub sent a response that is not JSON for ${new URL(apiUrl(apiPath)).pathname}.`, 'api');
+    }
+  }
+
+  return { get, paginate, send };
 }

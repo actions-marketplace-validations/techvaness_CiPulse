@@ -26,6 +26,7 @@
   <a href="#-budgets">Budgets</a> ·
   <a href="#-the-honesty-rules">Honesty rules</a> ·
   <a href="#-findings">Findings</a> ·
+  <a href="#-the-github-action">GitHub Action</a> ·
   <a href="#-roadmap">Roadmap</a>
 </p>
 
@@ -69,6 +70,8 @@ npx cipulse owner/repo --json -o ci.json      # the full report, every run inclu
 npx cipulse owner/repo --html -o ci.html      # a self-contained page to share: sortable tables, no network
 npx cipulse compare -w ci.yml --after a1b2c3d # before and after a change, for the speed-up PR
 ```
+
+Or let it watch your CI every week with the [GitHub Action](#-the-github-action): `uses: techvaness/CiPulse@v0`.
 
 No install needed. Requires Node 20 or newer and a GitHub token (see [Authentication](#-authentication-and-privacy)):
 if you use the GitHub CLI and are signed in, it just works.
@@ -267,29 +270,79 @@ The HTML report is a single file with no external requests: tiles, a bar of wher
 (click a header, or use the keyboard) with a sticky header and three densities, a step by step table of the slowest
 job, and findings you can filter and search. Its only script is allowed by hash in the Content Security Policy.
 
-## <img src="assets/icons/ci.svg" width="24" height="24" alt=""> Use it in CI
+## <img src="assets/icons/ci.svg" width="24" height="24" alt=""> The GitHub Action
 
-Until the GitHub Action ships (v0.3), a scheduled job gives you a weekly report in the job summary:
+Run cipulse on a schedule and let it watch your CI for you. Every run writes the report to the job summary, and
+one issue opens when the pull request p95 drifts more than 50% past its budget, is updated while it stays there,
+and closes itself once it is back.
+
+<p align="center">
+  <img alt="The cipulse action on a weekly schedule: p95 rises past 3 minutes in week 3 and it opens an issue, updates it in weeks 4 and 5, and closes it in week 6 when p95 is down to 2m 30s. Every run also writes the job summary, annotations, outputs and report files." src="assets/action.svg" width="900">
+</p>
 
 ```yaml
-name: CI speed report
+# .github/workflows/ci-speed.yml
+name: CI speed
 on:
-  schedule: [{ cron: '0 7 * * 1' }]
+  schedule: [{ cron: '0 7 * * 1' }] # Monday morning
   workflow_dispatch:
 permissions:
   contents: read # the workflow files, for the YAML and honesty rules
-  actions: read
+  actions: read # runs and jobs
+  issues: write # the one issue; leave it out together with `issue: never`
 jobs:
   cipulse:
     runs-on: ubuntu-latest
     steps:
-      - name: Audit the last 150 runs of ci.yml
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: npx -y cipulse@0 "${{ github.repository }}" -w ci.yml --markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
+      - uses: techvaness/CiPulse@v0 # or pin a full commit SHA, as you should for any action
+        with:
+          workflow: ci.yml
 ```
 
-cipulse audits its own CI the same way: see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+No checkout needed: the action reads the workflow files through the API. It runs on Node 24 from one bundled file,
+with no `npm install` at run time.
+
+<details>
+<summary><img src="assets/icons/options.svg" width="16" height="16" alt=""> <b>Inputs and outputs</b></summary>
+
+<br>
+
+| Input | Default | What it does |
+| :-- | :-- | :-- |
+| `workflow` | every workflow | A workflow file name (`ci.yml`) or id. |
+| `runs` | `150` | How many completed runs to read, newest first. |
+| `issue` | `drift` | `drift`: keep one issue open while the pull request p95 is more than 50% over budget. `fail`: while any finding fails. `never`: no issue (then `issues: write` is not needed). |
+| `fail-on` | `never` | Fail the step when a finding is at `fail` or `warn` or above. |
+| `summary` | `true` | Write the markdown report to the job summary. |
+| `workflow-rules` | `true` | Read the workflow files for the YAML and honesty rules. |
+| `repo` | this repository | Audit another repository (`owner/repo`); pass a `token` that can read it. |
+| `token` | `github.token` | The token. It is never printed. |
+
+| Output | What it holds |
+| :-- | :-- |
+| `pr-p50`, `pr-p95` | Pull request result time in seconds, measured exactly as the budgets are. |
+| `fails`, `warns` | How many findings failed and warned. |
+| `report-json`, `report-html` | Paths of the full reports, ready for `actions/upload-artifact`. |
+| `issue` | The number of the issue it opened, updated or closed, if any. |
+
+Gate pull requests on it, or keep the HTML report of every audit:
+
+```yaml
+      - uses: techvaness/CiPulse@v0
+        id: cipulse
+        with: { workflow: ci.yml, issue: never, fail-on: fail }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cipulse-report, path: '${{ steps.cipulse.outputs.report-html }}' }
+```
+
+FAIL and WARN findings also show as annotations on the run. When the token cannot write issues (a pull request
+from a fork, or `issues: write` left out) the action warns and carries on: the audit never fails for it.
+
+</details>
+
+cipulse audits its own CI with the action: see the `dogfood` job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Prefer the CLI in a step of your own? `npx -y cipulse@0 "${{ github.repository }}" -w ci.yml --markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"` does the same without the issue.
 
 <details>
 <summary><img src="assets/icons/library.svg" width="16" height="16" alt=""> <b>JSON output and library use</b></summary>
@@ -376,8 +429,8 @@ No. That is the one rule of this project. If you find a finding that does, it is
 - [x] **v0.2:** workflow YAML rules (`cancel-in-progress`, dependency cache, needless full clones, forced serial
       tests), honesty flags (`continue-on-error`, retries, padded timeouts), repeated installs, the long pole,
       `cipulse compare --before --after`, and markdown and HTML reports.
-- [ ] **v0.3:** a GitHub Action that runs on a schedule, writes the job summary, and opens or updates one issue
-      when p95 drifts 50% past budget.
+- [x] **v0.3:** the GitHub Action: scheduled audits, the job summary, annotations, outputs, and one issue that
+      opens when p95 drifts 50% past budget and closes itself when it is back.
 - [ ] **v1.0:** GitLab CI behind the same rule API.
 
 ## <img src="assets/icons/contribute.svg" width="24" height="24" alt=""> Contributing

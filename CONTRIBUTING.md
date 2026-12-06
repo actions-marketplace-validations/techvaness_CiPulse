@@ -79,8 +79,19 @@ It keeps only the fields cipulse reads. **Record public repositories only.** For
 
 ## Releases
 
-Maintainers release by pushing a version tag (`v0.1.0`). The release workflow runs the full check first and only
-publishes to npm if it passes, with npm provenance.
+One version number covers the npm package and the GitHub Action.
+
+1. Bump `version` in `package.json`, run `npm install --package-lock-only`, `npm run build` (it regenerates the
+   action's bundle in `action/index.js`) and `npm run assets`, then commit and push to `main`.
+2. Publish the release on GitHub: open `action.yml`, click **Draft a release**, tick **Publish this Action to the
+   GitHub Marketplace**, choose the categories, and use the tag `vX.Y.Z`. The tag starts the release workflow: it
+   runs the full check, confirms the committed bundle matches the source, publishes to npm with provenance (or
+   skips when that version is already there), and leaves the existing GitHub release alone.
+3. Move the major tag so `uses: techvaness/CiPulse@v0` picks up the new version:
+   `git tag -f v0 vX.Y.Z && git push -f origin v0`.
+
+The action's code is `src/action.ts`. It runs from `action/index.js`, a bundle with every dependency inside, so
+there is no `npm install` at run time. Never edit the bundle by hand: CI fails when it does not match `src/`.
 
 ## Conduct
 

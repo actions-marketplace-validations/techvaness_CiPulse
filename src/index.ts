@@ -14,3 +14,4 @@ export { jobNamePattern, loadLocal, loadRemote, parseWorkflow, type Workflow, ty
 export { markdown, compareMarkdown } from './reporters/markdown.js';
 export { html, compareHtml } from './reporters/html.js';
 export { prettyCompare } from './reporters/pretty.js';
+export { runAction, issueReason, issueMarker, prValue, type IssueOn } from './action.js';

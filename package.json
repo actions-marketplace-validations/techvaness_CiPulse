@@ -1,6 +1,6 @@
 {
   "name": "cipulse",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "An honest CI speed audit: p50 and p95 of every GitHub Actions job split into waiting, setup and running, checked against budgets, with the fix for each finding. Never suggests checking less.",
   "keywords": [
     "ci",
@@ -53,7 +53,7 @@
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm test",
     "prepublishOnly": "npm run check && npm run build",
-    "assets": "npm run build && node scripts/render-icons.mjs && node scripts/render-banner.mjs && node scripts/render-anatomy.mjs && node scripts/render-demo.mjs"
+    "assets": "npm run build && node scripts/render-icons.mjs && node scripts/render-banner.mjs && node scripts/render-anatomy.mjs && node scripts/render-action.mjs && node scripts/render-demo.mjs"
   },
   "dependencies": {
     "commander": "^15.1.0",

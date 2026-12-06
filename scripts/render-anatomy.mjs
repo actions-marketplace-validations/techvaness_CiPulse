@@ -49,7 +49,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="310" vi
   ${segs}
   <path d="M${X0 + 124} 200 v8 H${end} v-8" class="brace"/>
   <text x="${(X0 + 124 + end) / 2}" y="226" text-anchor="middle" class="mono">total: what the runner is busy for, and what GitHub bills (each job rounded up to a minute)</text>
-  <text x="${X0}" y="262" class="sub">Steps are sorted into buckets by name, exactly like the fast-honest-ci audit script.</text>
+  <text x="${X0}" y="262" class="sub">Steps are sorted into buckets by name, like the fast-honest-ci audit script, plus the usual install commands.</text>
   <text x="${X0}" y="282" class="sub">A run's wall time runs from its created_at to its last job's completed_at: what a pull request author waits for.</text>
 </svg>
 `;

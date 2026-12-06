@@ -9,8 +9,8 @@
 - [x] 0.1.0 published to npm from this PC (2026-12-06, owner decision: it skipped the CI gate). npm's staged
       publishing also left a `0.0.0-stage` placeholder; optionally hide it with
       `npm deprecate cipulse@0.0.0-stage "placeholder, use 0.1.0 or later"` (needs the one-time password).
-- [ ] Then set up npm trusted publishing for `release.yml` (environment `npm`). Every later version ships only by
-      tag through the release workflow. Do not tag `v0.1.0`: the workflow would try to publish it again.
+- [ ] Then set up npm trusted publishing for `release.yml` (environment `npm`). The workflow now skips a version
+      that is already on npm, so tagging `v0.1.0`, `v0.2.0` or `v0.3.0` after publishing from this PC is safe.
 - [ ] Ruleset on `main`: no force pushes or deletion; require the 4 `check` jobs once CI runs.
 - [ ] Private vulnerability reporting (Settings, Code security), and a `v*` tag ruleset.
 - [ ] Social preview image from `assets/banner-dark.svg`.
@@ -36,9 +36,19 @@
 - [ ] `budget/slowest-job` without `-w` can name a Dependabot job; consider leaving `dynamic` runs out of budgets.
 - [ ] `tests/forced-serial` cannot see a serial setting in a config file (`vitest.config`, `jest.config`).
 
-## v0.3 and later
+## v0.3
 
-- [ ] GitHub Action: scheduled run, job summary, one issue opened or updated when p95 drifts 50% past budget.
+- [x] GitHub Action (`action.yml`, `src/action.ts`, bundled to `action/index.js` on Node 24): job summary,
+      annotations, outputs, JSON and HTML report files, and one issue per workflow that opens on p95 drift (or any
+      FAIL), updates, and closes itself. The dogfood job runs it with `uses: ./`.
+- [ ] Publish 0.3.0 to npm (owner, one-time password), then the Marketplace release (owner, needs 2FA and the
+      Marketplace Developer Agreement): see CONTRIBUTING, Releases. Then `git tag v0 v0.3.0 && git push origin v0`.
+- [ ] After the billing lock is fixed: watch the dogfood job run the action for real, then switch it to
+      `issue: drift` with `issues: write`.
+- [ ] A Marketplace badge in the README once the listing exists.
+
+## Later
+
 - [ ] v1.0: GitLab CI behind the same rule API.
 
 ## Engineering floor notes

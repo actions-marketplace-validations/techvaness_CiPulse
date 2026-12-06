@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+**The GitHub Action.** `uses: techvaness/CiPulse@v0` on a schedule:
+
+- Writes the markdown report to the job summary, and every FAIL and WARN finding as an annotation.
+- Outputs `pr-p50`, `pr-p95`, `fails`, `warns`, `issue`, and the paths of full JSON and HTML reports for
+  `actions/upload-artifact`.
+- Keeps one issue per workflow: it opens when the pull request p95 is more than 50% over its budget (`issue:
+drift`, the default) or when any finding fails (`issue: fail`), is updated on every run, and closes itself with a
+  comment once the condition clears. Without `issues: write` it warns and carries on.
+- `fail-on` gates the step when you want it to (default `never`).
+- Runs on Node 24 from one bundled file: no npm install at run time, and CI checks the bundle matches the source.
+- Hostile job and step names cannot forge workflow commands, and the token is never printed.
+
+**Also**
+
+- The release workflow skips npm when the version is already published and keeps an existing GitHub release, so a
+  Marketplace release and a tag can coexist with publishing from a maintainer's machine.
+- cipulse's own CI audits itself with the action (`uses: ./`).
+
 ## 0.2.0 (2026-12-06)
 
 cipulse now reads your workflow files, and shows the numbers a speed-up pull request needs.

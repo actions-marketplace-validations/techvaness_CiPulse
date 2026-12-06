@@ -33,6 +33,14 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run build
+      # The action runs action/index.js straight from the tag, so the committed bundle must match src/.
+      - name: The action bundle matches the source
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          if ! git diff --exit-code -- action/; then
+            echo "::error::action/index.js is out of date. Run npm run build and commit it."
+            exit 1
+          fi
       - run: npm test
 
   dogfood:
@@ -45,14 +53,10 @@ jobs:
       actions: read # read-only: list runs and jobs
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      # Informational until there is enough history to gate on: the report goes to the job summary. See TODO.md.
+      # The action itself, from this checkout: the same code a Marketplace user runs.
       - name: Audit the last 50 runs of this workflow
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node dist/cli.js "${{ github.repository }}" --workflow ci.yml --runs 50 --markdown --fail-on never --no-cache >> "$GITHUB_STEP_SUMMARY"
+        uses: ./
+        with:
+          workflow: ci.yml
+          runs: 50
+          issue: never # informational until there is enough history to gate on, see TODO.md

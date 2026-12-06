@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
-import type { Client } from './github.js';
+import { parseRepo, type Exec } from './auth.js';
+import { GitHubError, type Client } from './github.js';
+import type { Run } from './types.js';
 
 /** One step of a workflow job, as written in the YAML. */
 export interface WfStep {
@@ -202,4 +204,41 @@ export async function loadRemote(client: Client, repo: string, ref: string, only
       }),
   );
   return { source: `api.github.com at ${ref.slice(0, 7)}`, files };
+}
+
+/**
+ * The workflow files the YAML rules read. A local checkout of the same repository wins (so a change can be checked
+ * before it is pushed); otherwise they come through the API at the commit the newest run tested. Never fatal.
+ */
+export async function loadWorkflows(
+  client: Client,
+  repo: string,
+  workflow: string | undefined,
+  runs: Run[],
+  cwd: string,
+  exec: Exec,
+): Promise<Workflows | null> {
+  const only = workflow && /\.ya?ml$/.test(workflow) ? workflow : undefined;
+  const origin = parseRepo(exec('git', ['-c', 'core.fsmonitor=false', 'remote', 'get-url', 'origin'], cwd) || '');
+  let found: Workflows | null = null;
+  if (origin && origin.toLowerCase() === repo.toLowerCase()) {
+    const top = exec('git', ['-c', 'core.fsmonitor=false', 'rev-parse', '--show-toplevel'], cwd) || cwd;
+    const local = loadLocal(top, only);
+    if (local?.files.length) found = local;
+  }
+  const newest = runs.find((r) => r.jobs.length)?.headSha ?? runs[0]?.headSha;
+  if (!found && newest) {
+    try {
+      found = await loadRemote(client, repo, newest, only);
+    } catch (e) {
+      if (!(e instanceof GitHubError)) throw e;
+      return null;
+    }
+  }
+  if (found && workflow && !only) {
+    // A numeric workflow id: keep the file its runs came from.
+    const paths = new Set(runs.map((r) => r.workflowPath).filter(Boolean));
+    found = { ...found, files: found.files.filter((f) => paths.has(f.path)) };
+  }
+  return found;
 }

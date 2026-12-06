@@ -1,4 +1,5 @@
 dist
+action
 coverage
 package-lock.json
 README.md

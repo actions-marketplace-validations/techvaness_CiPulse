@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { Command, InvalidArgumentError, Option } from 'commander';
 import { buildReport, exitCode, VERSION, type FailOn } from './audit.js';
-import { checkWorkflow, defaultExec, findToken, parseRepo, resolveRepo, UsageError, type Exec } from './auth.js';
+import { checkWorkflow, defaultExec, findToken, resolveRepo, UsageError, type Exec } from './auth.js';
 import { collect } from './collect.js';
 import { compareReports, resolvePoint, windows, type Comparison } from './compare.js';
 import { createClient, GitHubError, redact, type Client, type FetchLike } from './github.js';
@@ -10,8 +10,8 @@ import { json } from './reporters/json.js';
 import { compareMarkdown, markdown } from './reporters/markdown.js';
 import { pretty, prettyCompare } from './reporters/pretty.js';
 import { builtinRules } from './rules/index.js';
-import type { Report, Run } from './types.js';
-import { loadLocal, loadRemote, type Workflows } from './workflows.js';
+import type { Report } from './types.js';
+import { loadWorkflows } from './workflows.js';
 
 type Format = 'pretty' | 'json' | 'markdown' | 'html';
 
@@ -62,43 +62,6 @@ function formatOf(o: CommonFlags): Format {
   if (o.markdown) return 'markdown';
   if (o.html) return 'html';
   return o.format;
-}
-
-/**
- * The workflow files the YAML rules read. A local checkout of the same repository wins (so a change can be checked
- * before it is pushed); otherwise they come through the API at the commit the newest run tested. Never fatal.
- */
-async function loadWorkflows(
-  client: Client,
-  repo: string,
-  workflow: string | undefined,
-  runs: Run[],
-  cwd: string,
-  exec: Exec,
-): Promise<Workflows | null> {
-  const only = workflow && /\.ya?ml$/.test(workflow) ? workflow : undefined;
-  const origin = parseRepo(exec('git', ['-c', 'core.fsmonitor=false', 'remote', 'get-url', 'origin'], cwd) || '');
-  let found: Workflows | null = null;
-  if (origin && origin.toLowerCase() === repo.toLowerCase()) {
-    const top = exec('git', ['-c', 'core.fsmonitor=false', 'rev-parse', '--show-toplevel'], cwd) || cwd;
-    const local = loadLocal(top, only);
-    if (local?.files.length) found = local;
-  }
-  const newest = runs.find((r) => r.jobs.length)?.headSha ?? runs[0]?.headSha;
-  if (!found && newest) {
-    try {
-      found = await loadRemote(client, repo, newest, only);
-    } catch (e) {
-      if (!(e instanceof GitHubError)) throw e;
-      return null;
-    }
-  }
-  if (found && workflow && !only) {
-    // A numeric workflow id: keep the file its runs came from.
-    const paths = new Set(runs.map((r) => r.workflowPath).filter(Boolean));
-    found = { ...found, files: found.files.filter((f) => paths.has(f.path)) };
-  }
-  return found;
 }
 
 function addCommon(cmd: Command): Command {

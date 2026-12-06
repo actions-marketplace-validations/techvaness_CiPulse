@@ -1,0 +1,64 @@
+name: cipulse CI speed audit
+description: An honest CI speed audit. p50 and p95 of every job against budgets, in the job summary. Never suggests checking less.
+author: techvaness
+branding:
+  icon: activity
+  color: green
+
+inputs:
+  token:
+    description: >-
+      Token that reads Actions runs (actions: read) and the workflow files (contents: read). Needs issues: write when
+      issue is not never. Defaults to the job's GITHUB_TOKEN.
+    required: false
+    default: ${{ github.token }}
+  repo:
+    description: The repository to audit, owner/repo. Defaults to the repository the workflow runs in.
+    required: false
+    default: ''
+  workflow:
+    description: A workflow file name (ci.yml) or id to audit. Defaults to every workflow.
+    required: false
+    default: ''
+  runs:
+    description: How many completed runs to read, newest first.
+    required: false
+    default: '150'
+  fail-on:
+    description: 'Fail the step when a finding is at or above this level: fail, warn or never.'
+    required: false
+    default: never
+  issue:
+    description: >-
+      Keep one issue open while CI is over budget, update it on every run, and close it once CI is back. drift (the
+      pull request p95 is more than 50% over its 2 minute budget), fail (any FAIL finding) or never.
+    required: false
+    default: drift
+  summary:
+    description: Write the markdown report to the job summary (true or false).
+    required: false
+    default: 'true'
+  workflow-rules:
+    description: Read the workflow files for the YAML and honesty rules (true or false).
+    required: false
+    default: 'true'
+
+outputs:
+  fails:
+    description: Number of FAIL findings.
+  warns:
+    description: Number of WARN findings.
+  pr-p50:
+    description: Pull request result time at p50, in seconds (all runs when the window has no pull request runs).
+  pr-p95:
+    description: Pull request result time at p95, in seconds.
+  report-json:
+    description: Path of the full JSON report, every run included.
+  report-html:
+    description: Path of the self-contained HTML report, for actions/upload-artifact.
+  issue:
+    description: Number of the issue the action opened, updated or closed, if any.
+
+runs:
+  using: node24
+  main: action/index.js
