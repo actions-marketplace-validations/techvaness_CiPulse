@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <b>Measure your GitHub Actions CI the way a pull request author feels it, then get the fix.</b><br>
+  <b>Measure your GitHub Actions or GitLab CI the way a pull request author feels it, then get the fix.</b><br>
   p50 and p95 of every job, split into waiting, setup and running, checked against clear budgets.<br>
   It never tells you to check less.
 </p>
@@ -28,6 +28,7 @@
   <a href="#-the-honesty-rules">Honesty rules</a> ·
   <a href="#-findings">Findings</a> ·
   <a href="#-the-github-action">GitHub Action</a> ·
+  <a href="#-gitlab-ci">GitLab CI</a> ·
   <a href="#-roadmap">Roadmap</a>
 </p>
 
@@ -70,6 +71,8 @@ npx cipulse owner/repo -w ci.yml --runs 300   # a longer window (default 150 com
 npx cipulse owner/repo --json -o ci.json      # the full report, every run included, as JSON
 npx cipulse owner/repo --html -o ci.html      # a self-contained page to share: sortable tables, no network
 npx cipulse compare -w ci.yml --after a1b2c3d # before and after a change, for the speed-up PR
+npx cipulse gitlab:group/project              # a GitLab.com project (see GitLab CI below)
+npx cipulse https://gitlab.example.org/team/app  # a self-managed GitLab
 ```
 
 Or let it watch your CI every week with the [GitHub Action](#-the-github-action): `uses: techvaness/CiPulse@v0`.
@@ -84,8 +87,8 @@ if you use the GitHub CLI and are signed in, it just works.
 
 | Option | What it does |
 | :-- | :-- |
-| `[repo]` | `owner/repo` or a github.com URL. Defaults to the `origin` remote of the current folder. |
-| `-w, --workflow <file>` | A workflow file name (`ci.yml`) or id. Default: every workflow. |
+| `[repo]` | `owner/repo` or a github.com URL; `gitlab:group/project`, a GitLab https URL or ssh remote. Defaults to the `origin` remote of the current folder. |
+| `-w, --workflow <file>` | A workflow file name (`ci.yml`) or id. Default: every workflow. GitHub only. |
 | `-n, --runs <n>` | How many completed runs to read, newest first. Default: `150`. |
 | `-f, --format <format>` | `pretty` (default), `json`, `markdown` or `html`. |
 | `--json`, `--markdown`, `--html` | Shorthands for `--format`. |
@@ -95,6 +98,7 @@ if you use the GitHub CLI and are signed in, it just works.
 | `--no-cache` | Do not read or write the cache in `~/.cache/cipulse`. |
 | `--no-workflows` | Do not read the workflow files: skips the YAML and honesty rules. |
 | `--ci-audit-buckets` | Sort steps exactly as `ci_audit.py` does (see the [FAQ](#-faq)). |
+| `--logs <n>` | GitLab: read the job logs of the newest `n` pipelines for the setup split. Default: `30`. Needs a token. |
 | `--list-rules` | List every rule and exit. |
 
 **`cipulse compare [repo] --before <date|sha> --after <date|sha>`** takes the same options. Give one point or both: runs created before the first and from the second on are compared, up to `--runs` (default 50) in each window.
@@ -211,12 +215,15 @@ cipulse uses the published rates for standard runners (checked 2026-12-06):
 | Larger or custom | anything else | counted in minutes, not priced |
 
 Standard runners are free on public repositories, and the report says so. It is labelled an **estimate**: included
-minutes, discounts and larger-runner sizes are not visible through the API.
+minutes, discounts and larger-runner sizes are not visible through the API. GitLab counts compute minutes instead:
+see [GitLab CI](#-gitlab-ci).
 
 ## <img src="assets/icons/auth.svg" width="24" height="24" alt=""> Authentication and privacy
 
 - **Token:** `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token`. Read access to Actions is enough. The token is
   sent only as a header to `api.github.com`, never printed or logged, and scrubbed from every error message.
+- **GitLab token:** `GITLAB_TOKEN`, then `glab config get token`. It goes only to the GitLab host you audit (a
+  GitHub token is never sent there, and http is refused). Optional for public projects.
 - **Network:** read-only calls to `https://api.github.com` and nowhere else. Pagination links are checked too.
   No telemetry.
 - **Speed:** 8 requests at a time, waiting politely when GitHub's rate limit runs out. Answers are cached in
@@ -380,6 +387,99 @@ console.log(markdown(buildReport({ repo: 'owner/repo', workflow: 'ci.yml', runs,
 
 </details>
 
+## <img src="assets/icons/gitlab.svg" width="24" height="24" alt=""> GitLab CI
+
+New in v1.0: the same audit, the same budgets and the same honesty rules for GitLab pipelines, on GitLab.com or a
+self-managed instance. Point cipulse at a project, or run it in a checkout whose `origin` is on a GitLab host.
+
+```bash
+npx cipulse gitlab:fdroid/fdroidserver             # GitLab.com, public: works without a token
+GITLAB_TOKEN=glpat-... npx cipulse                 # the origin remote, with job logs for the setup split
+npx cipulse https://gitlab.example.org/team/app    # a self-managed instance (https only)
+npx cipulse compare gitlab:group/app --after a1b2c3d --markdown
+```
+
+<p align="center">
+  <img alt="cipulse auditing 30 GitLab pipelines of the public fdroid/fdroidserver project without a token: p50 and p95 per trigger and per job, compute minutes per hosted runner, and findings from .gitlab-ci.yml with fixes" src="assets/demo-gitlab.svg" width="900">
+</p>
+
+<p align="center"><sub>Real output: 30 public pipelines of fdroid/fdroidserver, recorded anonymously and replayed offline by <code>npm run assets</code>.</sub></p>
+
+### How GitLab maps onto the report
+
+| In the report | On GitHub | On GitLab |
+| :-- | :-- | :-- |
+| <img src="assets/icons/dot-running.svg" width="10" height="10" alt=""> run | a workflow run | a pipeline (finished ones: success, failed, canceled) |
+| <img src="assets/icons/dot-running.svg" width="10" height="10" alt=""> trigger | `pull_request`, `push`, ... | the pipeline `source`: `merge_request_event`, `push`, `schedule`, ... |
+| <img src="assets/icons/dot-waiting.svg" width="10" height="10" alt=""> waiting | job created to started | `queued_duration`: time pending for a runner |
+| <img src="assets/icons/dot-setup.svg" width="10" height="10" alt=""> setup | setup steps and installs | runner sections: `prepare_executor`, `get_sources`, `restore_cache`, `download_artifacts`, ... |
+| <img src="assets/icons/dot-running.svg" width="10" height="10" alt=""> running | the other steps | `step_script` (your `before_script` and `script`) |
+| <img src="assets/icons/dot-teardown.svg" width="10" height="10" alt=""> teardown | post steps | `after_script`, `archive_cache`, `upload_artifacts_*` |
+| <img src="assets/icons/dot-yellow.svg" width="10" height="10" alt=""> rerun | a new run attempt | a retried job: `include_retried` shows the failed try next to the green one |
+
+The setup split comes from the section markers GitLab Runner writes into every job log. GitLab only serves job
+logs to signed-in users, so:
+
+| | No token (public projects) | `GITLAB_TOKEN` with `read_api` |
+| :-- | :--: | :--: |
+| Pipeline and job times, p50 and p95, waiting, budgets | ✅ | ✅ |
+| Flakiness, reruns, never-started pipelines | ✅ | ✅ |
+| `.gitlab-ci.yml` rules and honesty rules | ✅ | ✅ |
+| Compute minutes | ✅ | ✅ |
+| Setup, running and teardown per job | shown as `-`, never as zero | ✅ newest `--logs` pipelines |
+| Private projects | | ✅ |
+
+Without logs the split is reported as unknown, and `runs/no-logs` says why: cipulse never passes a missing number
+off as a fast one. Logs are read once, kept in memory only, never cached on disk, and capped at 8 MB per job.
+
+### What it reads in `.gitlab-ci.yml`
+
+`extends` (also chained), `default:`, `inherit:`, hidden `.jobs`, `parallel` and `parallel:matrix` job names.
+`include:` is not followed: the report says how many includes it skipped, so a quiet report on a mostly-included
+pipeline is not mistaken for a clean one.
+
+| Rule | GitLab keyword it checks |
+| :-- | :-- |
+| `workflow/cancel-in-progress` | `interruptible: true` on every job of a merge request pipeline |
+| `workflow/dependency-cache` | installs (`npm ci`, `pip install`, `composer install`, ...) with no `cache:` |
+| `workflow/full-clone` | `GIT_DEPTH: 0` when no script reads history |
+| `honesty/continue-on-error` | `allow_failure: true` or `exit_codes` (manual jobs are left alone) |
+| `honesty/retry` | `retry:` on a check job; retries limited to runner and infrastructure failures pass |
+| `honesty/timeout-padding` | `timeout:` far above the job's measured p95 |
+
+### Compute minutes
+
+On GitLab.com, jobs on GitLab-hosted runners use compute minutes: job time times the runner's cost factor
+(checked 2026-12-06). cipulse prices them at the additional-minute rate, $10 per 1,000; minutes inside your plan's
+monthly quota (400 on Free) cost nothing, and the report says so.
+
+| Hosted runner tag | Factor |
+| :-- | --: |
+| `saas-linux-small-amd64` (also untagged jobs), `saas-linux-small-arm64`, `saas-windows-medium-amd64` | 1 |
+| `saas-linux-medium-amd64`, `saas-linux-medium-arm64` | 2 |
+| `saas-linux-large-amd64`, `saas-linux-large-arm64` | 3 |
+| `saas-linux-xlarge-amd64`, `saas-macos-medium-m1` | 6 |
+| `saas-linux-2xlarge-amd64`, `saas-macos-large-m2pro` | 12 |
+| your own project or group runners, any self-managed instance | 0 |
+
+Projects in the GitLab for Open Source program use half; a tag cipulse does not know is counted in minutes, not priced.
+
+<details>
+<summary><img src="assets/icons/library.svg" width="16" height="16" alt=""> <b>As a library</b></summary>
+
+<br>
+
+```ts
+import { gitlabSession, gitlabReport, parseGitlab, markdown } from 'cipulse';
+
+const target = parseGitlab('gitlab:group/project')!;
+const session = gitlabSession(target, { env: process.env, exec: () => '' });
+const report = await gitlabReport(session, target, { runs: 150, logs: 30, workflows: true, cwd: '.', exec: () => '' });
+console.log(markdown(report));
+```
+
+</details>
+
 ## <img src="assets/icons/faq.svg" width="24" height="24" alt=""> FAQ
 
 <details>
@@ -411,7 +511,9 @@ spending limit). Counting it would make CI look fast. cipulse leaves it out of t
 
 <br>
 
-GitHub Actions only for now. GitLab CI support behind the same rule API is planned for v1.0.
+GitHub Actions and, since v1.0, GitLab CI (GitLab.com and self-managed): see [GitLab CI](#-gitlab-ci). CircleCI
+and Buildkite are not supported yet; the rules only see a provider-neutral report, so adding one is a collector and
+a set of fixtures.
 
 </details>
 
@@ -432,7 +534,9 @@ No. That is the one rule of this project. If you find a finding that does, it is
       `cipulse compare --before --after`, and markdown and HTML reports.
 - [x] **v0.3:** the GitHub Action: scheduled audits, the job summary, annotations, outputs, and one issue that
       opens when p95 drifts 50% past budget and closes itself when it is back.
-- [ ] **v1.0:** GitLab CI behind the same rule API.
+- [x] **v1.0:** GitLab CI behind the same rule API: pipelines, retried jobs, the setup split from job log sections,
+      compute minutes, and the `.gitlab-ci.yml` rules, on GitLab.com and self-managed instances.
+- [ ] **Next:** the action posting to GitLab (a scheduled pipeline job and an issue), and CircleCI.
 
 ## <img src="assets/icons/contribute.svg" width="24" height="24" alt=""> Contributing
 

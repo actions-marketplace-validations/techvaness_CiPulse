@@ -2,6 +2,7 @@ import pc from 'picocolors';
 import { BUDGETS } from '../rules/budgets.js';
 import { against } from '../rules/types.js';
 import { dur } from '../stats.js';
+import { terms } from '../terms.js';
 import { plural, printable } from '../text.js';
 import type { Comparison, DeltaRow, Point } from '../compare.js';
 import type { Percentiles, Report, Status } from '../types.js';
@@ -138,7 +139,9 @@ function timings(report: Report, out: string[], h: (s: string) => void): void {
     const label = t.event === 'ALL' ? pc.bold('all'.padEnd(22)) : name(t.event, 22);
     out.push(`    ${label}${pad(String(t.n), 6)}  ${cells}`);
   }
-  out.push(pc.dim(`    budget for pull requests: ${dur(BUDGETS.prP50)} at p50, ${dur(BUDGETS.prP95)} at p95`));
+  out.push(
+    pc.dim(`    budget for ${terms(report.provider).pr}s: ${dur(BUDGETS.prP50)} at p50, ${dur(BUDGETS.prP95)} at p95`),
+  );
 
   h('Per job (p50 / p95)');
   const W = 34;
@@ -158,7 +161,7 @@ function timings(report: Report, out: string[], h: (s: string) => void): void {
     ),
   );
 
-  if (report.slowestJob) {
+  if (report.slowestJob?.steps.length) {
     h(`Slowest job, step by step: ${printable(report.slowestJob.name)}`);
     for (const s of report.slowestJob.steps) {
       const tag = s.bucket === 'running' ? pc.cyan('running ') : pc.dim(s.bucket.padEnd(8));
@@ -167,8 +170,10 @@ function timings(report: Report, out: string[], h: (s: string) => void): void {
   }
 
   h('Where the time goes (sum over every job)');
-  const total = report.buckets.reduce((s, b) => s + b.seconds, 0) || 1;
-  for (const b of report.buckets) {
+  const sum = report.buckets.reduce((s, b) => s + b.seconds, 0);
+  const total = sum || 1;
+  if (!sum) out.push(pc.dim('    not split: no job had its phases read (see runs/no-logs)'));
+  for (const b of sum ? report.buckets : []) {
     const share = b.seconds / total;
     const note = b.bucket === 'waiting' ? pc.dim('  queue time, not billed') : '';
     out.push(
@@ -177,12 +182,15 @@ function timings(report: Report, out: string[], h: (s: string) => void): void {
   }
 
   const c = report.cost;
-  h(`Estimated bill: ${c.minutes} billed minutes, about $${c.usd.toFixed(2)}`);
+  h(
+    `Estimated bill: ${c.minutes} ${report.provider === 'gitlab' ? 'compute' : 'billed'} minutes, about $${c.usd.toFixed(2)}`,
+  );
+  const width = Math.max(12, ...c.lines.map((l) => l.runner.length));
   for (const l of c.lines) {
     const rate = l.rate === null ? 'no published rate' : `$${l.rate.toFixed(3)}/min`;
     const usd = l.usd === null ? '-' : `$${l.usd.toFixed(2)}`;
     out.push(
-      `    ${l.runner.padEnd(12)} ${pad(plural(l.jobs, 'job'), 10)} ${pad(String(l.minutes), 7)} min  ${pad(rate, 18)} ${pad(usd, 9)}`,
+      `    ${l.runner.padEnd(width)} ${pad(plural(l.jobs, 'job'), 10)} ${pad(String(l.minutes), 7)} min  ${pad(rate, 18)} ${pad(usd, 9)}`,
     );
   }
   for (const line of wrap(c.note, WRAP - 4)) out.push(pc.dim(`    ${line}`));
@@ -227,15 +235,24 @@ export function prettyCompare(c: Comparison): string {
     for (const l of wrap(printable(n), WRAP - 4)) out.push(`  ${pc.yellow(l)}`);
   }
   out.push('');
-  out.push(pc.dim('  Paste it into the pull request with --markdown, and show that nothing is checked less.'));
+  out.push(
+    pc.dim(
+      `  Paste it into the ${terms(c.before.provider).pr} with --markdown, and show that nothing is checked less.`,
+    ),
+  );
   out.push('');
   return out.join('\n');
 }
 
 /** Where the YAML rules got their input, so a silent rule is never mistaken for a passing one. */
 export function workflowLine(r: Report): string {
-  if (!r.workflows) return 'workflow files not read: YAML and honesty rules skipped';
+  const what = r.provider === 'gitlab' ? 'CI file' : 'workflow file';
+  if (!r.workflows) return `${what}s not read: YAML and honesty rules skipped`;
   const ok = r.workflows.files.filter((f) => !f.error).length;
   const bad = r.workflows.files.length - ok;
-  return `${plural(ok, 'workflow file')} read from ${r.workflows.source}${bad ? `, ${bad} could not be parsed` : ''}`;
+  const errors = r.workflows.files.filter((f) => f.error).map((f) => f.error);
+  const tail = bad ? `, ${bad} could not be ${r.provider === 'gitlab' ? `used (${errors.join('; ')})` : 'parsed'}` : '';
+  const skipped = r.workflows.files.reduce((n, f) => n + (f.error ? 0 : (f.includes ?? 0)), 0);
+  const inc = skipped ? `, ${plural(skipped, 'include')} not followed` : '';
+  return `${plural(ok, what)} read from ${r.workflows.source}${tail}${inc}`;
 }

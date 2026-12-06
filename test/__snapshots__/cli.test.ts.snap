@@ -4,6 +4,8 @@ exports[`reporter snapshots > json 1`] = `
 "{
   "tool": "cipulse",
   "version": "<version>",
+  "provider": "github",
+  "host": "api.github.com",
   "repo": "techvaness/Claude-Code-Wrap",
   "workflow": null,
   "window": {

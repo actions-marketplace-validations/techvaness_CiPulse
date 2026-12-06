@@ -32,6 +32,12 @@ export interface WfJob {
   /** A call to a reusable workflow (`uses:` on the job): its steps are not here. */
   reusable?: string;
   steps: WfStep[];
+  /** GitLab: the job clones the whole history (`GIT_DEPTH: 0`). */
+  fullClone?: boolean;
+  /** GitLab: the job has a cache (its own, from `default:` or the global one). */
+  cacheDeclared?: boolean;
+  /** GitLab: `retry:` on the job. `when` is `always` unless narrowed. */
+  retry?: { max: number; when: string[] };
 }
 
 export interface Workflow {
@@ -46,6 +52,8 @@ export interface Workflow {
   jobs: WfJob[];
   /** Set when the file is not valid YAML or not a workflow; the rules skip it. */
   error?: string;
+  /** GitLab: files pulled in with `include:`, which cipulse does not follow, so their jobs are not checked. */
+  includes?: number;
 }
 
 export interface Workflows {

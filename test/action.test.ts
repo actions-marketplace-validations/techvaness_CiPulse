@@ -227,7 +227,7 @@ describe('the GitHub Action', () => {
     });
     const { code, log } = await act(fetch);
     expect(code).toBe(1);
-    expect(log).toContain('::error title=cipulse::GitHub rejected the token');
+    expect(log).toContain('::error title=cipulse::api.github.com rejected the token');
     expect(log).not.toContain(TOKEN);
   });
 

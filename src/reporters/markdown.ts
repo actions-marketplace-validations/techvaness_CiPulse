@@ -3,6 +3,7 @@ import { BUDGETS } from '../rules/budgets.js';
 import { against } from '../rules/types.js';
 import { dur } from '../stats.js';
 import { PR_EVENTS } from '../tables.js';
+import { terms } from '../terms.js';
 import { printable } from '../text.js';
 import { workflowLine } from './pretty.js';
 import type { Finding, Report, Status } from '../types.js';
@@ -87,7 +88,7 @@ export function markdown(r: Report): string {
     }
     out.push('');
     out.push(
-      `<sub>Budgets: a pull request result in ${dur(BUDGETS.prP50)} at p50 and ${dur(BUDGETS.prP95)} at p95, waiting ${dur(BUDGETS.waiting)}, setup ${dur(BUDGETS.setup)}, slowest job ${dur(BUDGETS.slowestJob)}.</sub>`,
+      `<sub>Budgets: a ${terms(r.provider).pr} result in ${dur(BUDGETS.prP50)} at p50 and ${dur(BUDGETS.prP95)} at p95, waiting ${dur(BUDGETS.waiting)}, setup ${dur(BUDGETS.setup)}, slowest job ${dur(BUDGETS.slowestJob)}.</sub>`,
     );
     out.push('');
   }
@@ -109,7 +110,7 @@ export function markdown(r: Report): string {
     out.push('');
     out.push('</details>');
     out.push('');
-    if (r.slowestJob) {
+    if (r.slowestJob?.steps.length) {
       out.push(`<details><summary><b>Slowest job, step by step: ${escape(r.slowestJob.name)}</b></summary>`);
       out.push('');
       out.push('| Step | Bucket | p50 | p95 |');
@@ -133,7 +134,7 @@ export function markdown(r: Report): string {
     }
     out.push('');
     out.push(
-      `**Estimated bill:** ${r.cost.minutes} billed minutes, about $${r.cost.usd.toFixed(2)}. ${escape(r.cost.note)}`,
+      `**Estimated bill:** ${r.cost.minutes} ${r.provider === 'gitlab' ? 'compute' : 'billed'} minutes, about $${r.cost.usd.toFixed(2)}. ${escape(r.cost.note)}`,
     );
     out.push('');
     out.push('</details>');

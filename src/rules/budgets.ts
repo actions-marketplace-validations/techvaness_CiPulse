@@ -1,4 +1,5 @@
 import { dur, pct } from '../stats.js';
+import { cap, terms } from '../terms.js';
 import { printable } from '../text.js';
 import type { Finding, JobRow } from '../types.js';
 import { against, type AuditContext, type Rule } from './types.js';
@@ -7,9 +8,10 @@ import { against, type AuditContext, type Rule } from './types.js';
 export const BUDGETS = { prP50: 60, prP95: 120, waiting: 5, setup: 15, slowestJob: 35 } as const;
 
 function scope(ctx: AuditContext): string {
+  const t = terms(ctx.provider);
   return ctx.prFallback
-    ? `No pull request runs in the window, so measured over all ${ctx.runs.length} runs.`
-    : `Measured over ${ctx.prRuns.length} pull request runs.`;
+    ? `No ${t.pr} ${t.run}s in the window, so measured over all ${ctx.runs.length} ${t.run}s.`
+    : `Measured over ${ctx.prRuns.length} ${t.pr} ${t.run}s.`;
 }
 
 function wallRule(id: string, label: 'p50' | 'p95', budget: number): Rule {
@@ -29,8 +31,8 @@ function wallRule(id: string, label: 'p50' | 'p95', budget: number): Rule {
           status,
           message:
             status === 'PASS'
-              ? `${ctx.prFallback ? 'A run' : 'A pull request'} gets its result in ${dur(v)} at ${label}, within the ${dur(budget)} budget.`
-              : `${ctx.prFallback ? 'A run' : 'A pull request'} waits ${dur(v)} for its result at ${label}; the budget is ${dur(budget)}.`,
+              ? `${ctx.prFallback ? `A ${terms(ctx.provider).run}` : cap(`a ${terms(ctx.provider).pr}`)} gets its result in ${dur(v)} at ${label}, within the ${dur(budget)} budget.`
+              : `${ctx.prFallback ? `A ${terms(ctx.provider).run}` : cap(`a ${terms(ctx.provider).pr}`)} waits ${dur(v)} for its result at ${label}; the budget is ${dur(budget)}.`,
           evidence: [scope(ctx)],
           fix:
             status === 'PASS'
@@ -53,6 +55,8 @@ function jobRule(id: string, title: string, key: 'waiting' | 'setup', budget: nu
     title,
     run(ctx) {
       if (!ctx.prJobs.length) return [];
+      // Nothing measured (GitLab jobs read without their logs have no setup): say nothing rather than pass.
+      if (ctx.prJobs.every((j) => j[key].p50 === null)) return [];
       const over = overBudget(ctx.prJobs, key, budget);
       const worst = over[0];
       if (!worst) {

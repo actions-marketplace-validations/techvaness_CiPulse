@@ -113,17 +113,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path4) {
-      const ctrl = callVisitor(key, node, visitor, path4);
+    function visit_(key, node, visitor, path5) {
+      const ctrl = callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visit_(key, ctrl, visitor, path4);
+        replaceNode(key, path5, ctrl);
+        return visit_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path4);
+            const ci = visit_(i, node.items[i], visitor, path5);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -134,13 +134,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = visit_("key", node.key, visitor, path4);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = visit_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path4);
+          const cv = visit_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -161,17 +161,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path4) {
-      const ctrl = await callVisitor(key, node, visitor, path4);
+    async function visitAsync_(key, node, visitor, path5) {
+      const ctrl = await callVisitor(key, node, visitor, path5);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visitAsync_(key, ctrl, visitor, path4);
+        replaceNode(key, path5, ctrl);
+        return visitAsync_(key, ctrl, visitor, path5);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path5 = Object.freeze(path5.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path4);
+            const ci = await visitAsync_(i, node.items[i], visitor, path5);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -182,13 +182,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path4);
+          path5 = Object.freeze(path5.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path5);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path4);
+          const cv = await visitAsync_("value", node.value, visitor, path5);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -215,23 +215,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path4) {
+    function callVisitor(key, node, visitor, path5) {
       if (typeof visitor === "function")
-        return visitor(key, node, path4);
+        return visitor(key, node, path5);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path4);
+        return visitor.Map?.(key, node, path5);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path4);
+        return visitor.Seq?.(key, node, path5);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path4);
+        return visitor.Pair?.(key, node, path5);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path4);
+        return visitor.Scalar?.(key, node, path5);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path4);
+        return visitor.Alias?.(key, node, path5);
       return void 0;
     }
-    function replaceNode(key, path4, node) {
-      const parent = path4[path4.length - 1];
+    function replaceNode(key, path5, node) {
+      const parent = path5[path5.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -843,10 +843,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path4, value) {
+    function collectionFromPath(schema, path5, value) {
       let v = value;
-      for (let i = path4.length - 1; i >= 0; --i) {
-        const k = path4[i];
+      for (let i = path5.length - 1; i >= 0; --i) {
+        const k = path5[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -865,7 +865,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path4) => path4 == null || typeof path4 === "object" && !!path4[Symbol.iterator]().next().done;
+    var isEmptyPath = (path5) => path5 == null || typeof path5 === "object" && !!path5[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -895,11 +895,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path4, value) {
-        if (isEmptyPath(path4))
+      addIn(path5, value) {
+        if (isEmptyPath(path5))
           this.add(value);
         else {
-          const [key, ...rest] = path4;
+          const [key, ...rest] = path5;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -913,8 +913,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        const [key, ...rest] = path4;
+      deleteIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -928,8 +928,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        const [key, ...rest] = path4;
+      getIn(path5, keepScalar) {
+        const [key, ...rest] = path5;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -947,8 +947,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path4) {
-        const [key, ...rest] = path4;
+      hasIn(path5) {
+        const [key, ...rest] = path5;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -958,8 +958,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        const [key, ...rest] = path4;
+      setIn(path5, value) {
+        const [key, ...rest] = path5;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3474,9 +3474,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path4, value) {
+      addIn(path5, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path4, value);
+          this.contents.addIn(path5, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3551,14 +3551,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        if (Collection.isEmptyPath(path4)) {
+      deleteIn(path5) {
+        if (Collection.isEmptyPath(path5)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path4) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path5) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3573,10 +3573,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        if (Collection.isEmptyPath(path4))
+      getIn(path5, keepScalar) {
+        if (Collection.isEmptyPath(path5))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path4, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path5, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3587,10 +3587,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path4) {
-        if (Collection.isEmptyPath(path4))
+      hasIn(path5) {
+        if (Collection.isEmptyPath(path5))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path4) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path5) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3607,13 +3607,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        if (Collection.isEmptyPath(path4)) {
+      setIn(path5, value) {
+        if (Collection.isEmptyPath(path5)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path4), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path5), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path4, value);
+          this.contents.setIn(path5, value);
         }
       }
       /**
@@ -5574,9 +5574,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path4) => {
+    visit.itemAtPath = (cst, path5) => {
       let item = cst;
-      for (const [field, index] of path4) {
+      for (const [field, index] of path5) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5585,23 +5585,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path4) => {
-      const parent = visit.itemAtPath(cst, path4.slice(0, -1));
-      const field = path4[path4.length - 1][0];
+    visit.parentCollection = (cst, path5) => {
+      const parent = visit.itemAtPath(cst, path5.slice(0, -1));
+      const field = path5[path5.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path4, item, visitor) {
-      let ctrl = visitor(item, path4);
+    function _visit(path5, item, visitor) {
+      let ctrl = visitor(item, path5);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path4.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path5.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5612,10 +5612,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path4);
+            ctrl = ctrl(item, path5);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path4) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path5) : ctrl;
     }
     exports.visit = visit;
   }
@@ -7266,7 +7266,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse2(src, reviver, options) {
+    function parse3(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -7307,7 +7307,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse2;
+    exports.parse = parse3;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument;
     exports.stringify = stringify;
@@ -7368,7 +7368,7 @@ var require_dist = __commonJS({
 
 // src/action.ts
 import { appendFileSync, writeFileSync as writeFileSync2 } from "fs";
-import path3 from "path";
+import path4 from "path";
 
 // src/audit.ts
 import { createRequire } from "module";
@@ -7516,6 +7516,24 @@ var flakinessRules = [
   }
 ];
 
+// src/terms.ts
+var GITHUB = {
+  pr: "pull request",
+  run: "run",
+  neverRanFix: "Open one of these runs on GitHub: a billing or spending limit, a runner label nobody serves, or an invalid workflow file stops jobs before they start."
+};
+var GITLAB = {
+  pr: "merge request",
+  run: "pipeline",
+  neverRanFix: "Open one of these pipelines on GitLab: used-up compute minutes, a tag no runner serves, or an invalid .gitlab-ci.yml stops jobs before they start."
+};
+function terms(p) {
+  return p === "gitlab" ? GITLAB : GITHUB;
+}
+function cap(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 // src/text.ts
 function printable(text) {
   if (text === void 0) return void 0;
@@ -7539,7 +7557,8 @@ function against(value, budget) {
 // src/rules/budgets.ts
 var BUDGETS = { prP50: 60, prP95: 120, waiting: 5, setup: 15, slowestJob: 35 };
 function scope(ctx) {
-  return ctx.prFallback ? `No pull request runs in the window, so measured over all ${ctx.runs.length} runs.` : `Measured over ${ctx.prRuns.length} pull request runs.`;
+  const t = terms(ctx.provider);
+  return ctx.prFallback ? `No ${t.pr} ${t.run}s in the window, so measured over all ${ctx.runs.length} ${t.run}s.` : `Measured over ${ctx.prRuns.length} ${t.pr} ${t.run}s.`;
 }
 function wallRule(id, label, budget) {
   return {
@@ -7556,7 +7575,7 @@ function wallRule(id, label, budget) {
         {
           id,
           status,
-          message: status === "PASS" ? `${ctx.prFallback ? "A run" : "A pull request"} gets its result in ${dur(v)} at ${label}, within the ${dur(budget)} budget.` : `${ctx.prFallback ? "A run" : "A pull request"} waits ${dur(v)} for its result at ${label}; the budget is ${dur(budget)}.`,
+          message: status === "PASS" ? `${ctx.prFallback ? `A ${terms(ctx.provider).run}` : cap(`a ${terms(ctx.provider).pr}`)} gets its result in ${dur(v)} at ${label}, within the ${dur(budget)} budget.` : `${ctx.prFallback ? `A ${terms(ctx.provider).run}` : cap(`a ${terms(ctx.provider).pr}`)} waits ${dur(v)} for its result at ${label}; the budget is ${dur(budget)}.`,
           evidence: [scope(ctx)],
           fix: status === "PASS" ? void 0 : "Fix the biggest bucket first (see the waiting, setup and slowest job findings), one small PR per change with before and after numbers."
         }
@@ -7573,6 +7592,7 @@ function jobRule(id, title, key, budget, what, fix) {
     title,
     run(ctx) {
       if (!ctx.prJobs.length) return [];
+      if (ctx.prJobs.every((j) => j[key].p50 === null)) return [];
       const over = overBudget(ctx.prJobs, key, budget);
       const worst = over[0];
       if (!worst) {
@@ -7645,16 +7665,68 @@ var budgetRules = [
   slowestJob
 ];
 
+// src/tables.ts
+var PR_EVENTS = /* @__PURE__ */ new Set([
+  "pull_request",
+  "pull_request_target",
+  "merge_group",
+  // GitLab
+  "merge_request_event",
+  "external_pull_request_event"
+]);
+function triggerRows(runs) {
+  const events = [...new Set(runs.map((r) => r.event))].sort();
+  return [...events, "ALL"].map((event) => {
+    const sel = runs.filter((r) => event === "ALL" || r.event === event).map((r) => r.wall);
+    return { event, ...percentiles(sel) };
+  });
+}
+function jobRan(job) {
+  if (job.stepsKnown === false) return Boolean(job.startedAt) && job.completedAt !== null;
+  return job.steps.length > 0;
+}
+function jobRows(runs) {
+  const all = runs.flatMap((r) => r.jobs);
+  return [...groupBy(all, (j) => j.name).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([name, js]) => ({
+    name,
+    n: js.length,
+    waiting: percentiles(js.map((j) => j.waiting)),
+    setup: percentiles(js.map((j) => j.stepsKnown === false ? null : j.setup)),
+    running: percentiles(js.map((j) => j.stepsKnown === false ? null : j.running)),
+    total: percentiles(js.map((j) => j.total))
+  }));
+}
+function stepRows(runs, jobName) {
+  const steps = runs.flatMap((r) => r.jobs.filter((j) => j.name === jobName).flatMap((j) => j.steps));
+  const order = /* @__PURE__ */ new Map();
+  for (const s of steps) order.set(s.name, Math.min(order.get(s.name) ?? Infinity, s.number));
+  return [...groupBy(steps, (s) => s.name).entries()].sort(([a], [b]) => order.get(a) - order.get(b)).map(([name, ss]) => ({
+    name,
+    n: ss.length,
+    duration: percentiles(ss.map((s) => s.duration)),
+    bucket: ss[0].bucket
+  }));
+}
+function buckets(runs) {
+  const sum = { waiting: 0, setup: 0, running: 0, teardown: 0 };
+  for (const j of runs.flatMap((r) => r.jobs)) {
+    if (j.stepsKnown === false) continue;
+    sum.waiting += j.waiting || 0;
+    sum.setup += j.setup || 0;
+    sum.running += j.running || 0;
+    sum.teardown += j.teardown || 0;
+  }
+  return Object.keys(sum).map((bucket) => ({ bucket, seconds: sum[bucket] })).sort((a, b) => b.seconds - a.seconds);
+}
+
 // src/rules/coverage.ts
 var coverageRules = [
   {
     id: "runs/never-ran",
     title: "Every run in the window ran its jobs",
     run(ctx) {
-      const notRun = ctx.allRuns.filter((r) => !r.jobs.some((j) => j.steps.length > 0));
-      const partial = ctx.allRuns.filter(
-        (r) => r.jobs.some((j) => j.steps.length > 0) && r.jobs.some((j) => j.steps.length === 0)
-      );
+      const notRun = ctx.allRuns.filter((r) => !r.jobs.some(jobRan));
+      const partial = ctx.allRuns.filter((r) => r.jobs.some(jobRan) && r.jobs.some((j) => !jobRan(j)));
       if (!notRun.length && !partial.length) return [];
       const evidence = notRun.slice(0, 5).map((r) => `run ${r.id} (${r.event}, ${r.createdAt.slice(0, 10)}): ${r.conclusion ?? "no conclusion"}`);
       if (partial.length) evidence.push(`${plural(partial.length, "other run")} had some jobs that never started`);
@@ -7664,7 +7736,27 @@ var coverageRules = [
           status: notRun.length === ctx.allRuns.length ? "FAIL" : "WARN",
           message: `${notRun.length} of ${plural(ctx.allRuns.length, "run")} ended before any job ran a step, so their timings are left out.`,
           evidence,
-          fix: "Open one of these runs on GitHub: a billing or spending limit, a runner label nobody serves, or an invalid workflow file stops jobs before they start."
+          fix: terms(ctx.provider).neverRanFix
+        }
+      ];
+    }
+  },
+  {
+    id: "runs/no-logs",
+    title: "Every job could be split into setup and running",
+    run(ctx) {
+      const jobs = ctx.runs.flatMap((r) => r.jobs);
+      const blind = jobs.filter((j) => j.stepsKnown === false);
+      if (!blind.length) return [];
+      return [
+        {
+          id: "runs/no-logs",
+          status: "INFO",
+          message: `${blind.length} of ${plural(jobs.length, "job")} were measured without their logs, so their setup and running time are not split out.`,
+          evidence: [
+            "Waiting, total and wall times still count. Setup, running and teardown come only from the jobs whose log was read."
+          ],
+          fix: "Set GITLAB_TOKEN to a token with the read_api scope (GitLab only serves job logs to signed-in users), or raise --logs."
         }
       ];
     }
@@ -7854,50 +7946,29 @@ var longPole = {
 };
 var workRules = [repeatedInstall, longPole];
 
-// src/tables.ts
-var PR_EVENTS = /* @__PURE__ */ new Set(["pull_request", "pull_request_target", "merge_group"]);
-function triggerRows(runs) {
-  const events = [...new Set(runs.map((r) => r.event))].sort();
-  return [...events, "ALL"].map((event) => {
-    const sel = runs.filter((r) => event === "ALL" || r.event === event).map((r) => r.wall);
-    return { event, ...percentiles(sel) };
-  });
-}
-function jobRows(runs) {
-  const all = runs.flatMap((r) => r.jobs);
-  return [...groupBy(all, (j) => j.name).entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([name, js]) => ({
-    name,
-    n: js.length,
-    waiting: percentiles(js.map((j) => j.waiting)),
-    setup: percentiles(js.map((j) => j.setup)),
-    running: percentiles(js.map((j) => j.running)),
-    total: percentiles(js.map((j) => j.total))
-  }));
-}
-function stepRows(runs, jobName) {
-  const steps = runs.flatMap((r) => r.jobs.filter((j) => j.name === jobName).flatMap((j) => j.steps));
-  const order = /* @__PURE__ */ new Map();
-  for (const s of steps) order.set(s.name, Math.min(order.get(s.name) ?? Infinity, s.number));
-  return [...groupBy(steps, (s) => s.name).entries()].sort(([a], [b]) => order.get(a) - order.get(b)).map(([name, ss]) => ({
-    name,
-    n: ss.length,
-    duration: percentiles(ss.map((s) => s.duration)),
-    bucket: ss[0].bucket
-  }));
-}
-function buckets(runs) {
-  const sum = { waiting: 0, setup: 0, running: 0, teardown: 0 };
-  for (const j of runs.flatMap((r) => r.jobs)) {
-    sum.waiting += j.waiting || 0;
-    sum.setup += j.setup || 0;
-    sum.running += j.running || 0;
-    sum.teardown += j.teardown || 0;
-  }
-  return Object.keys(sum).map((bucket) => ({ bucket, seconds: sum[bucket] })).sort((a, b) => b.seconds - a.seconds);
+// src/gitlab/ci.ts
+var import_yaml = __toESM(require_dist(), 1);
+import { readFileSync, statSync } from "fs";
+import path from "path";
+var INFRA_RETRY = /* @__PURE__ */ new Set([
+  "runner_system_failure",
+  "stuck_or_timeout_failure",
+  "api_failure",
+  "scheduler_failure",
+  "data_integrity_failure",
+  "runner_unsupported",
+  "archived_failure",
+  "stale_schedule",
+  "unmet_prerequisites"
+]);
+var MAX_BYTES = 512 * 1024;
+function infraOnly(retry2) {
+  return retry2.when.length > 0 && retry2.when.every((w) => INFRA_RETRY.has(w));
 }
 
 // src/rules/workflow.ts
-var PR_EVENTS2 = ["pull_request", "pull_request_target"];
+var PR_EVENTS2 = ["pull_request", "pull_request_target", "merge_request_event"];
+var gitlab = (ctx) => ctx.provider === "gitlab";
 function workflows(ctx) {
   return (ctx.workflows?.files ?? []).filter((w) => !w.error);
 }
@@ -7926,7 +7997,7 @@ var cancelInProgress = {
         out.push({
           id: this.id,
           status: "PASS",
-          message: `${w.path} cancels superseded pull request runs.`,
+          message: gitlab(ctx) ? `${w.path} lets a newer push cancel a superseded merge request pipeline.` : `${w.path} cancels superseded pull request runs.`,
           evidence: []
         });
         continue;
@@ -7934,11 +8005,11 @@ var cancelInProgress = {
       out.push({
         id: this.id,
         status: "WARN",
-        message: `${w.path} runs on pull requests but does not cancel a run when a newer push supersedes it.`,
+        message: gitlab(ctx) ? `${w.path} runs merge request pipelines, but a newer push cannot cancel the one it supersedes.` : `${w.path} runs on pull requests but does not cancel a run when a newer push supersedes it.`,
         evidence: [
-          w.hasConcurrency ? "It has a concurrency group without cancel-in-progress." : "It has no concurrency group."
+          gitlab(ctx) ? "Not every job is `interruptible: true`, so once one has started GitLab will not auto-cancel the pipeline." : w.hasConcurrency ? "It has a concurrency group without cancel-in-progress." : "It has no concurrency group."
         ],
-        fix: "Add `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }} }` so stale runs stop taking runners."
+        fix: gitlab(ctx) ? "Set `interruptible: true` under `default:` (and `false` only on deploy jobs), with Auto-cancel redundant pipelines on, so stale pipelines stop taking runners." : "Add `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }} }` so stale runs stop taking runners."
       });
     }
     return out;
@@ -7962,6 +8033,7 @@ function installs(j) {
   return out;
 }
 function caches(j) {
+  if (j.cacheDeclared) return "all";
   const out = /* @__PURE__ */ new Set();
   for (const s of j.steps) {
     const uses = (s.uses ?? "").toLowerCase();
@@ -8002,7 +8074,7 @@ var dependencyCache = {
         status: "WARN",
         message: `${w.path}: ${lines2.length === 1 ? "1 job installs" : `${lines2.length} jobs install`} ${[...ecos].join(" and ")} dependencies with no cache.`,
         evidence: lines2,
-        fix: ecos.has("node") ? "Add `cache: npm` (or pnpm, yarn) to actions/setup-node, keyed on the lockfile, so installs restore instead of download." : "Cache the package directory with actions/cache keyed on the lockfile (or the cache option of the setup action)."
+        fix: gitlab(ctx) ? "Add a `cache:` keyed on the lockfile (`key: { files: [package-lock.json] }`) over the package manager cache (for example `.npm/` with `npm ci --cache .npm --prefer-offline`), so installs restore instead of download." : ecos.has("node") ? "Add `cache: npm` (or pnpm, yarn) to actions/setup-node, keyed on the lockfile, so installs restore instead of download." : "Cache the package directory with actions/cache keyed on the lockfile (or the cache option of the setup action)."
       });
     }
     if (checked && !out.length) {
@@ -8024,6 +8096,19 @@ var fullClone = {
     const out = [];
     for (const w of workflows(ctx)) {
       for (const j of w.jobs) {
+        if (j.fullClone) {
+          if (j.steps.some((s) => NEEDS_HISTORY.test(s.run ?? ""))) continue;
+          out.push({
+            id: this.id,
+            status: "WARN",
+            message: `${where(w, j)} clones the whole history (\`GIT_DEPTH: 0\`) but no script line seems to read it.`,
+            evidence: [
+              "No git log, describe, diff against a base, changesets, release or secret-scan command was found in the job."
+            ],
+            fix: "Drop `GIT_DEPTH: 0` so the job gets a shallow clone (or set a small `GIT_DEPTH` the tool needs)."
+          });
+          continue;
+        }
         const full = j.steps.filter(
           (s) => /^actions\/checkout@/i.test(s.uses ?? "") && (s.with["fetch-depth"] === 0 || s.with["fetch-depth"] === "0")
         );
@@ -8107,7 +8192,8 @@ var continueOnError = {
           out.push(
             honesty(
               j.continueOnError === true && jobIsCheck ? "FAIL" : "WARN",
-              `${where(w, j)} has \`continue-on-error: ${String(j.continueOnError)}\`: the whole job can fail and the run still goes green.`
+              gitlab(ctx) ? `${where(w, j)} has \`allow_failure: ${j.continueOnError === true ? "true" : "{ exit_codes }"}\`: the job can fail and the pipeline still goes green.` : `${where(w, j)} has \`continue-on-error: ${String(j.continueOnError)}\`: the whole job can fail and the run still goes green.`,
+              gitlab(ctx)
             )
           );
         }
@@ -8117,7 +8203,8 @@ var continueOnError = {
           out.push(
             honesty(
               s.continueOnError === true && isCheck ? "FAIL" : "WARN",
-              `${where(w, j, s)} has \`continue-on-error: ${String(s.continueOnError)}\`${isCheck ? ": a failing check would still pass." : "."}`
+              `${where(w, j, s)} has \`continue-on-error: ${String(s.continueOnError)}\`${isCheck ? ": a failing check would still pass." : "."}`,
+              false
             )
           );
         }
@@ -8134,13 +8221,13 @@ var continueOnError = {
     return out;
   }
 };
-function honesty(status, message) {
+function honesty(status, message, onGitlab) {
   return {
     id: "honesty/continue-on-error",
     status,
     message,
     evidence: [],
-    fix: "Remove continue-on-error and fix what fails. If the step is truly optional, move it out of the required workflow instead of hiding its result."
+    fix: onGitlab ? "Remove allow_failure and fix what fails. If the job is truly optional, run it outside the merge request pipeline instead of hiding its result." : "Remove continue-on-error and fix what fails. If the step is truly optional, move it out of the required workflow instead of hiding its result."
   };
 }
 var RETRY_ACTIONS = /^(nick-fields\/retry|wandalen\/wretry\.action|sergeysova\/retry-action|kamilchodola\/retry|buildkite\/retry)@|retry/i;
@@ -8160,6 +8247,15 @@ var retries = {
     const out = [];
     for (const w of workflows(ctx)) {
       for (const j of w.jobs) {
+        if (j.retry && !infraOnly(j.retry)) {
+          const isCheck = CHECKS.test(`${j.id} ${j.steps.map((s) => s.run ?? "").join(" ")}`);
+          out.push(
+            retry(
+              isCheck ? "FAIL" : "WARN",
+              `${where(w, j)} has \`retry: ${j.retry.max}\`${j.retry.when.includes("always") ? "" : ` on ${j.retry.when.join(", ")}`}: a failing job runs again until it passes, so a flaky check reports green.`
+            )
+          );
+        }
         for (const s of j.steps) {
           if (s.uses && RETRY_ACTIONS.test(s.uses)) {
             out.push(retry("FAIL", `${where(w, j, s)} wraps a command in a retry action (${printable(s.uses)}).`));
@@ -8215,9 +8311,9 @@ var timeoutPadding = {
         out.push({
           id: this.id,
           status: "WARN",
-          message: `${where(w, j)} allows ${j.timeoutMinutes} minutes, but the job takes ${dur(p95)} at p95.`,
+          message: `${where(w, j)} allows ${Math.round(j.timeoutMinutes)} minutes, but the job takes ${dur(p95)} at p95.`,
           evidence: [`${rows.reduce((n, r) => n + r.n, 0)} runs measured.`],
-          fix: `Bring timeout-minutes down to about 3 times p95 (${Math.max(5, Math.ceil(3 * p95 / 60))} minutes), so a hung test fails fast instead of holding a runner.`
+          fix: `Bring ${gitlab(ctx) ? "`timeout:`" : "timeout-minutes"} down to about 3 times p95 (${Math.max(5, Math.ceil(3 * p95 / 60))} minutes), so a hung test fails fast instead of holding a runner.`
         });
       }
     }
@@ -8243,6 +8339,57 @@ var builtinRules = [
   ...flakinessRules
 ];
 
+// src/gitlab/cost.ts
+var COST_FACTORS = {
+  "saas-linux-small-amd64": 1,
+  "saas-linux-medium-amd64": 2,
+  "saas-linux-large-amd64": 3,
+  "saas-linux-xlarge-amd64": 6,
+  "saas-linux-2xlarge-amd64": 12,
+  "saas-linux-small-arm64": 1,
+  "saas-linux-medium-arm64": 2,
+  "saas-linux-large-arm64": 3,
+  "saas-windows-medium-amd64": 1,
+  "saas-macos-medium-m1": 6,
+  "saas-macos-large-m2pro": 12
+};
+var GITLAB_RATES_CHECKED = "2026-12-06";
+var USD_PER_COMPUTE_MINUTE = 0.01;
+function estimateGitlabCost(jobs, publicRepo, host) {
+  const by = /* @__PURE__ */ new Map();
+  for (const j of jobs) {
+    if (j.total === null) continue;
+    const factor = j.costFactor ?? null;
+    const label = factor === 0 ? "own runner" : j.labels.find((l) => l in COST_FACTORS) ?? (j.labels.length ? `hosted (${j.labels.join(", ")})` : "saas-linux-small-amd64");
+    const line = by.get(label) ?? {
+      runner: label,
+      jobs: 0,
+      minutes: 0,
+      rate: factor === null ? null : factor * USD_PER_COMPUTE_MINUTE,
+      usd: null
+    };
+    line.jobs += 1;
+    line.minutes += j.total / 60 * (factor ?? 1);
+    by.set(label, line);
+  }
+  const lines2 = [...by.values()].sort((a, b) => b.minutes - a.minutes);
+  let usd = 0;
+  for (const l of lines2) {
+    l.minutes = Math.round(l.minutes * 10) / 10;
+    l.usd = l.rate === null ? null : l.rate === 0 ? 0 : Math.round(l.minutes * USD_PER_COMPUTE_MINUTE * 100) / 100;
+    usd += l.usd ?? 0;
+  }
+  const own = host !== "gitlab.com";
+  const note = own ? `A self-managed GitLab (${host}) does not bill compute minutes: the minutes shown are runner time.` : `GitLab compute minutes: job time times the hosted runner's cost factor (checked ${GITLAB_RATES_CHECKED}). Dollars are at the price of additional minutes ($10 per 1,000); minutes inside your plan's monthly quota (400 on Free) cost nothing, and your own runners use none.` + (publicRepo ? " Public projects in the GitLab for Open Source program use half." : "") + (lines2.some((l) => l.rate === null) ? " Hosted runners with tags cipulse does not know are counted at factor 1 and not priced." : "");
+  return {
+    lines: lines2,
+    minutes: Math.round(lines2.reduce((s, l) => s + l.minutes, 0) * 10) / 10,
+    usd: Math.round(usd * 100) / 100,
+    publicRepo,
+    note
+  };
+}
+
 // src/audit.ts
 var pkg = createRequire(import.meta.url)("../package.json");
 var VERSION = pkg.version;
@@ -8263,9 +8410,6 @@ function runRules(ctx, rules = builtinRules) {
   }
   return out;
 }
-function jobRan(job) {
-  return job.steps.length > 0;
-}
 function measurable(runs) {
   return runs.filter((r) => r.jobs.some(jobRan)).map((r) => ({ ...r, jobs: r.jobs.filter(jobRan) }));
 }
@@ -8284,7 +8428,8 @@ function buildReport(input2) {
     byTrigger: triggerRows(runs),
     jobs,
     prJobs,
-    workflows: input2.workflows ?? null
+    workflows: input2.workflows ?? null,
+    provider: input2.provider ?? "github"
   };
   const findings = runRules(ctx, input2.rules);
   const slowest = [...jobs].sort((a, b) => (b.total.p50 ?? 0) - (a.total.p50 ?? 0))[0];
@@ -8300,6 +8445,8 @@ function buildReport(input2) {
   return {
     tool: "cipulse",
     version: VERSION,
+    provider: ctx.provider,
+    host: input2.host ?? (ctx.provider === "gitlab" ? "gitlab.com" : "api.github.com"),
     repo: input2.repo,
     workflow: input2.workflow,
     window: { runs: all.length, measured: runs.length, from: dates[0] ?? "", to: dates[dates.length - 1] ?? "" },
@@ -8307,7 +8454,11 @@ function buildReport(input2) {
     jobs,
     slowestJob: slowest ? { name: slowest.name, steps: stepRows(runs, slowest.name) } : null,
     buckets: buckets(runs),
-    cost: estimateCost(
+    cost: ctx.provider === "gitlab" ? estimateGitlabCost(
+      runs.flatMap((r) => r.jobs),
+      input2.publicRepo,
+      input2.host ?? "gitlab.com"
+    ) : estimateCost(
       runs.flatMap((r) => r.jobs),
       input2.publicRepo
     ),
@@ -8315,7 +8466,11 @@ function buildReport(input2) {
     flakiness: flakiness(all),
     workflows: input2.workflows ? {
       source: input2.workflows.source,
-      files: input2.workflows.files.map((f) => ({ path: f.path, error: f.error ?? null }))
+      files: input2.workflows.files.map((f) => ({
+        path: f.path,
+        error: f.error ?? null,
+        ...f.includes ? { includes: f.includes } : {}
+      }))
     } : null,
     findings,
     counts,
@@ -8422,9 +8577,9 @@ async function collect(client, opts) {
 
 // src/github.ts
 import { createHash } from "crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "fs";
+import { mkdirSync, readFileSync as readFileSync2, writeFileSync } from "fs";
 import os from "os";
-import path from "path";
+import path2 from "path";
 var API_HOST = "api.github.com";
 var API = `https://${API_HOST}/`;
 var GitHubError = class extends Error {
@@ -8438,8 +8593,8 @@ var GitHubError = class extends Error {
   status;
 };
 function defaultCacheDir() {
-  const base = process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache");
-  return path.join(base, "cipulse");
+  const base = process.env.XDG_CACHE_HOME || path2.join(os.homedir(), ".cache");
+  return path2.join(base, "cipulse");
 }
 function redact(text, token) {
   if (!token || token.length < 4) return text;
@@ -8449,15 +8604,22 @@ function redact(text, token) {
   }
   return out;
 }
-function apiUrl(apiPath) {
-  if (/^[a-z][a-z0-9+.-]*:/i.test(apiPath) && !apiPath.startsWith(API)) {
-    throw new GitHubError(`Refusing a request outside ${API_HOST}.`, "api");
-  }
-  const url = new URL(apiPath.startsWith(API) ? apiPath : apiPath.replace(/^\/+/, ""), API);
-  if (url.protocol !== "https:" || url.host !== API_HOST || url.username || url.password) {
-    throw new GitHubError(`Refusing a request outside ${API_HOST}.`, "api");
+function apiUrl(apiPath, base = API) {
+  const root = new URL(base);
+  const refuse = () => new GitHubError(`Refusing a request outside ${root.host}${root.pathname === "/" ? "" : root.pathname}.`, "api");
+  if (/^[a-z][a-z0-9+.-]*:/i.test(apiPath) && !apiPath.startsWith(base)) throw refuse();
+  const url = new URL(apiPath.startsWith(base) ? apiPath : apiPath.replace(/^\/+/, ""), base);
+  if (url.protocol !== "https:" || url.host !== root.host || url.username || url.password || !url.pathname.startsWith(root.pathname)) {
+    throw refuse();
   }
   return url.toString();
+}
+function githubHeaders(token) {
+  return {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
 }
 function nextLink(link) {
   if (!link) return null;
@@ -8483,95 +8645,90 @@ function limiter(n) {
 }
 function createClient(opts) {
   const { token } = opts;
-  const doFetch = opts.fetch ?? ((url, init) => fetch(url, init));
+  const doFetch = opts.fetch ?? ((url2, init) => fetch(url2, init));
   const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const now = opts.now ?? Date.now;
   const maxWaitMs = opts.maxWaitMs ?? 5 * 6e4;
   const cacheDir = opts.cacheDir === void 0 ? defaultCacheDir() : opts.cacheDir;
   const limit = limiter(Math.max(1, opts.concurrency ?? 8));
-  const cacheFile = (url) => cacheDir ? path.join(cacheDir, `${createHash("sha256").update(url).digest("hex")}.json`) : null;
-  function readCache(url) {
-    const f = cacheFile(url);
+  const base = opts.base ?? API;
+  const host = new URL(base).host;
+  const authHeaders = opts.headers ?? githubHeaders;
+  const tokenHelp = opts.tokenHelp ?? "Set GITHUB_TOKEN or GH_TOKEN, or run `gh auth login`.";
+  const cacheFile = (url2) => cacheDir ? path2.join(cacheDir, `${createHash("sha256").update(url2).digest("hex")}.json`) : null;
+  function readCache(url2) {
+    const f = cacheFile(url2);
     if (!f) return null;
     try {
-      const e = JSON.parse(readFileSync(f, "utf8"));
+      const e = JSON.parse(readFileSync2(f, "utf8"));
       return typeof e.etag === "string" && typeof e.body === "string" ? e : null;
     } catch {
       return null;
     }
   }
-  function writeCache(url, entry) {
-    const f = cacheFile(url);
+  function writeCache(url2, entry) {
+    const f = cacheFile(url2);
     if (!f) return;
     try {
-      mkdirSync(path.dirname(f), { recursive: true, mode: 448 });
+      mkdirSync(path2.dirname(f), { recursive: true, mode: 448 });
       writeFileSync(f, JSON.stringify(entry), { mode: 384 });
     } catch {
     }
   }
   const clean = (s) => redact(s, token);
-  async function request(url, ro = {}, write) {
-    const cached = write ? null : readCache(url);
+  async function request(url2, ro = {}, write) {
+    const cached = write || ro.noStore ? null : readCache(url2);
     if (cached && ro.immutable) return { body: cached.body, link: cached.link };
-    const headers = {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": opts.userAgent ?? "cipulse"
-    };
+    const headers = { ...authHeaders(token), "User-Agent": opts.userAgent ?? "cipulse" };
     if (cached) headers["If-None-Match"] = cached.etag;
     if (write) headers["Content-Type"] = "application/json";
     for (let attempt = 0; ; attempt++) {
       let res;
       try {
-        res = await limit(() => doFetch(url, write ? { headers, ...write } : { headers }));
+        res = await limit(() => doFetch(url2, write ? { headers, ...write } : { headers }));
       } catch (e) {
         if (attempt < 2 && !write) {
           await sleep(1e3 * 2 ** attempt);
           continue;
         }
         const why = e instanceof Error ? e.message : String(e);
-        throw new GitHubError(clean(`Could not reach ${API_HOST}: ${why}`), "network");
+        throw new GitHubError(clean(`Could not reach ${host}: ${why}`), "network");
       }
       if (res.status === 304 && cached) return { body: cached.body, link: cached.link };
       if (res.status >= 200 && res.status < 300) {
         const body = await res.text();
         const link = res.headers.get("link");
         const etag = res.headers.get("etag");
-        if (etag && !write) writeCache(url, { etag, body, link });
+        if (etag && !write && !ro.noStore) writeCache(url2, { etag, body, link });
         return { body, link };
       }
-      const text = await res.text().catch(() => "");
+      const text2 = await res.text().catch(() => "");
       let apiMessage;
       try {
-        apiMessage = String(JSON.parse(text).message ?? "");
+        apiMessage = String(JSON.parse(text2).message ?? "");
       } catch {
-        apiMessage = text.slice(0, 200);
+        apiMessage = text2.slice(0, 200);
       }
-      const where2 = new URL(url).pathname;
-      const remaining = res.headers.get("x-ratelimit-remaining");
+      const where2 = new URL(url2).pathname;
+      const remaining = res.headers.get("x-ratelimit-remaining") ?? res.headers.get("ratelimit-remaining");
       const retryAfter = res.headers.get("retry-after");
       const limited = res.status === 429 || res.status === 403 && (remaining === "0" || retryAfter !== null || /rate limit/i.test(apiMessage));
       if (limited) {
-        const reset = Number(res.headers.get("x-ratelimit-reset"));
+        const reset = Number(res.headers.get("x-ratelimit-reset") ?? res.headers.get("ratelimit-reset"));
         const waitMs = retryAfter ? Number(retryAfter) * 1e3 : remaining === "0" && reset ? reset * 1e3 - now() + 1e3 : 6e4 * (attempt + 1);
         if (attempt < 3 && waitMs <= maxWaitMs) {
           await sleep(Math.max(waitMs, 0));
           continue;
         }
         const when = reset ? ` It resets at ${new Date(reset * 1e3).toISOString()}.` : "";
-        throw new GitHubError(clean(`GitHub rate limit reached.${when}`), "rate-limit", res.status);
+        throw new GitHubError(clean(`${host} rate limit reached.${when}`), "rate-limit", res.status);
       }
       if (res.status >= 500 && attempt < 2 && !write) {
         await sleep(1e3 * 2 ** attempt);
         continue;
       }
       if (res.status === 401) {
-        throw new GitHubError(
-          "GitHub rejected the token (401). Set GITHUB_TOKEN or GH_TOKEN, or run `gh auth login`.",
-          "auth",
-          401
-        );
+        throw new GitHubError(`${host} rejected the token (401). ${tokenHelp}`, "auth", 401);
       }
       if (res.status === 404) {
         throw new GitHubError(
@@ -8581,42 +8738,47 @@ function createClient(opts) {
         );
       }
       throw new GitHubError(
-        clean(`GitHub answered ${res.status} for ${where2}${apiMessage ? `: ${apiMessage}` : ""}`),
+        clean(`${host} answered ${res.status} for ${where2}${apiMessage ? `: ${apiMessage}` : ""}`),
         res.status === 403 ? "auth" : "api",
         res.status
       );
     }
   }
+  const url = (apiPath) => apiUrl(apiPath, base);
   async function get(apiPath, ro) {
-    const { body } = await request(apiUrl(apiPath), ro);
+    const { body } = await request(url(apiPath), ro);
     try {
       return JSON.parse(body);
     } catch {
-      throw new GitHubError(`GitHub sent a response that is not JSON for ${new URL(apiUrl(apiPath)).pathname}.`, "api");
+      throw new GitHubError(`${host} sent a response that is not JSON for ${new URL(url(apiPath)).pathname}.`, "api");
     }
+  }
+  async function text(apiPath, ro) {
+    return (await request(url(apiPath), ro)).body;
   }
   async function paginate(apiPath, key, max, ro) {
     const out = [];
-    let url = apiUrl(apiPath);
-    while (url && out.length < max) {
-      const { body, link } = await request(url, ro);
-      const page2 = JSON.parse(body)[key];
+    let next = url(apiPath);
+    while (next && out.length < max) {
+      const { body, link } = await request(next, ro);
+      const parsed = JSON.parse(body);
+      const page2 = key ? parsed[key] : parsed;
       if (!Array.isArray(page2) || page2.length === 0) break;
       out.push(...page2);
-      const next = nextLink(link);
-      url = next ? apiUrl(next) : null;
+      const n = nextLink(link);
+      next = n ? url(n) : null;
     }
     return out.slice(0, max);
   }
   async function send(method, apiPath, payload) {
-    const { body } = await request(apiUrl(apiPath), {}, { method, body: JSON.stringify(payload) });
+    const { body } = await request(url(apiPath), {}, { method, body: JSON.stringify(payload) });
     try {
       return JSON.parse(body);
     } catch {
-      throw new GitHubError(`GitHub sent a response that is not JSON for ${new URL(apiUrl(apiPath)).pathname}.`, "api");
+      throw new GitHubError(`${host} sent a response that is not JSON for ${new URL(url(apiPath)).pathname}.`, "api");
     }
   }
-  return { get, paginate, send };
+  return { get, paginate, send, text };
 }
 
 // src/reporters/html.ts
@@ -8727,16 +8889,18 @@ var SCRIPT = `
     var left = r.window.runs - r.window.measured;
     document.getElementById('meta').textContent = r.window.runs + ' completed runs, ' + r.window.from + ' to ' + r.window.to +
       (left ? ', ' + left + ' never started and are left out' : '') + '. cipulse ' + r.version + '.';
-    var pr = r.byTrigger.filter(function (t) { return t.event === 'pull_request' || t.event === 'pull_request_target' || t.event === 'merge_group'; })[0];
+    document.getElementById('host').textContent = r.host || 'api.github.com';
+    var pr = r.byTrigger.filter(function (t) { return t.event === 'pull_request' || t.event === 'pull_request_target' || t.event === 'merge_group' || t.event === 'merge_request_event'; })[0];
+    var prName = r.provider === 'gitlab' ? 'Merge request' : 'Pull request';
     var all = r.byTrigger.filter(function (t) { return t.event === 'ALL'; })[0];
     var w = pr || all;
     if (w) {
-      tile((pr ? 'Pull request' : 'Run') + ' result p50', dur(w.p50), 'budget ' + dur(B.prP50), level(w.p50, B.prP50));
-      tile((pr ? 'Pull request' : 'Run') + ' result p95', dur(w.p95), 'budget ' + dur(B.prP95), level(w.p95, B.prP95));
+      tile((pr ? prName : 'Run') + ' result p50', dur(w.p50), 'budget ' + dur(B.prP50), level(w.p50, B.prP50));
+      tile((pr ? prName : 'Run') + ' result p95', dur(w.p95), 'budget ' + dur(B.prP95), level(w.p95, B.prP95));
     }
     var slow = r.jobs.slice().sort(function (a, b) { return (b.total.p50 || 0) - (a.total.p50 || 0); })[0];
     if (slow) tile('Slowest job p50', dur(slow.total.p50), slow.name, level(slow.total.p50, B.slowestJob));
-    tile('Estimated bill', '$' + r.cost.usd.toFixed(2), r.cost.minutes + ' billed minutes', '');
+    tile('Estimated bill', '$' + r.cost.usd.toFixed(2), r.cost.minutes + (r.provider === 'gitlab' ? ' compute minutes' : ' billed minutes'), '');
     tile('Findings', r.counts.FAIL + ' fail, ' + r.counts.WARN + ' warn', r.counts.PASS + ' passed', r.counts.FAIL ? 'FAIL' : r.counts.WARN ? 'WARN' : 'PASS');
 
     var total = r.buckets.reduce(function (s, b) { return s + b.seconds; }, 0);
@@ -8770,7 +8934,7 @@ var SCRIPT = `
       ], r.jobs, { sortKey: 'total', sortDir: -1 });
     }
 
-    if (r.slowestJob) {
+    if (r.slowestJob && r.slowestJob.steps.length) {
       var sh = document.getElementById('steps');
       sh.appendChild(el('h2', null, 'Slowest job, step by step: ' + r.slowestJob.name));
       r.slowestJob.steps.forEach(function (s, i) { s.order = i; });
@@ -8820,6 +8984,7 @@ var SCRIPT = `
 
   function compare(c) {
     document.title = 'cipulse compare: ' + c.repo;
+    document.getElementById('host').textContent = c.before.host || 'api.github.com';
     document.getElementById('title').textContent = 'CI before and after: ' + c.repo + (c.workflow ? ' ' + c.workflow : '');
     var w = function (r) { return r.window.measured + ' runs, ' + r.window.from + ' to ' + r.window.to; };
     document.getElementById('meta').textContent = 'Before: ' + w(c.before) + '. After: ' + w(c.after) + '.';
@@ -8944,7 +9109,7 @@ var TEMPLATE = `<!doctype html>
   <section id="jobs"></section>
   <section id="steps"></section>
   <section id="findings"></section>
-  <footer>Leads, not verdicts. Speed comes from removing waste, never from checking less. Generated by cipulse, which read only api.github.com and uploaded nothing.</footer>
+  <footer>Leads, not verdicts. Speed comes from removing waste, never from checking less. Generated by cipulse, which read only <span id="host">api.github.com</span> and uploaded nothing.</footer>
 </main>
 <script type="application/json" id="data">__DATA__</script>
 <script>__SCRIPT__</script>
@@ -8960,10 +9125,15 @@ function json(report) {
 
 // src/reporters/pretty.ts
 function workflowLine(r) {
-  if (!r.workflows) return "workflow files not read: YAML and honesty rules skipped";
+  const what = r.provider === "gitlab" ? "CI file" : "workflow file";
+  if (!r.workflows) return `${what}s not read: YAML and honesty rules skipped`;
   const ok = r.workflows.files.filter((f) => !f.error).length;
   const bad = r.workflows.files.length - ok;
-  return `${plural(ok, "workflow file")} read from ${r.workflows.source}${bad ? `, ${bad} could not be parsed` : ""}`;
+  const errors = r.workflows.files.filter((f) => f.error).map((f) => f.error);
+  const tail = bad ? `, ${bad} could not be ${r.provider === "gitlab" ? `used (${errors.join("; ")})` : "parsed"}` : "";
+  const skipped = r.workflows.files.reduce((n, f) => n + (f.error ? 0 : f.includes ?? 0), 0);
+  const inc = skipped ? `, ${plural(skipped, "include")} not followed` : "";
+  return `${plural(ok, what)} read from ${r.workflows.source}${tail}${inc}`;
 }
 
 // src/reporters/markdown.ts
@@ -9019,7 +9189,7 @@ function markdown(r) {
     }
     out.push("");
     out.push(
-      `<sub>Budgets: a pull request result in ${dur(BUDGETS.prP50)} at p50 and ${dur(BUDGETS.prP95)} at p95, waiting ${dur(BUDGETS.waiting)}, setup ${dur(BUDGETS.setup)}, slowest job ${dur(BUDGETS.slowestJob)}.</sub>`
+      `<sub>Budgets: a ${terms(r.provider).pr} result in ${dur(BUDGETS.prP50)} at p50 and ${dur(BUDGETS.prP95)} at p95, waiting ${dur(BUDGETS.waiting)}, setup ${dur(BUDGETS.setup)}, slowest job ${dur(BUDGETS.slowestJob)}.</sub>`
     );
     out.push("");
   }
@@ -9041,7 +9211,7 @@ function markdown(r) {
     out.push("");
     out.push("</details>");
     out.push("");
-    if (r.slowestJob) {
+    if (r.slowestJob?.steps.length) {
       out.push(`<details><summary><b>Slowest job, step by step: ${escape(r.slowestJob.name)}</b></summary>`);
       out.push("");
       out.push("| Step | Bucket | p50 | p95 |");
@@ -9065,7 +9235,7 @@ function markdown(r) {
     }
     out.push("");
     out.push(
-      `**Estimated bill:** ${r.cost.minutes} billed minutes, about $${r.cost.usd.toFixed(2)}. ${escape(r.cost.note)}`
+      `**Estimated bill:** ${r.cost.minutes} ${r.provider === "gitlab" ? "compute" : "billed"} minutes, about $${r.cost.usd.toFixed(2)}. ${escape(r.cost.note)}`
     );
     out.push("");
     out.push("</details>");
@@ -9078,10 +9248,10 @@ function markdown(r) {
 }
 
 // src/workflows.ts
-var import_yaml = __toESM(require_dist(), 1);
-import { readdirSync, readFileSync as readFileSync2, statSync } from "fs";
-import path2 from "path";
-var MAX_BYTES = 512 * 1024;
+var import_yaml2 = __toESM(require_dist(), 1);
+import { readdirSync, readFileSync as readFileSync3, statSync as statSync2 } from "fs";
+import path3 from "path";
+var MAX_BYTES2 = 512 * 1024;
 function obj(v) {
   return v && typeof v === "object" && !Array.isArray(v) ? v : {};
 }
@@ -9117,7 +9287,7 @@ function parseWorkflow(file, text) {
   const base = { path: `.github/workflows/${file}`, file, events: [], hasConcurrency: false, jobs: [] };
   let doc;
   try {
-    doc = (0, import_yaml.parse)(text, { maxAliasCount: 50, prettyErrors: false });
+    doc = (0, import_yaml2.parse)(text, { maxAliasCount: 50, prettyErrors: false });
   } catch (e) {
     return { ...base, error: `not valid YAML (${e instanceof Error ? e.message.split("\n")[0] : "parse error"})` };
   }
@@ -9168,7 +9338,7 @@ function parseWorkflow(file, text) {
 }
 var WORKFLOW_FILE = /^[A-Za-z0-9_.-]+\.ya?ml$/;
 function loadLocal(root, only) {
-  const dir = path2.join(root, ".github", "workflows");
+  const dir = path3.join(root, ".github", "workflows");
   let names;
   try {
     names = readdirSync(dir).filter((n) => WORKFLOW_FILE.test(n) && (!only || n === only));
@@ -9177,11 +9347,11 @@ function loadLocal(root, only) {
   }
   const files = [];
   for (const n of names.sort()) {
-    const full = path2.join(dir, n);
+    const full = path3.join(dir, n);
     try {
-      const st = statSync(full);
-      if (!st.isFile() || st.size > MAX_BYTES) continue;
-      files.push(parseWorkflow(n, readFileSync2(full, "utf8")));
+      const st = statSync2(full);
+      if (!st.isFile() || st.size > MAX_BYTES2) continue;
+      files.push(parseWorkflow(n, readFileSync3(full, "utf8")));
     } catch {
     }
   }
@@ -9191,7 +9361,7 @@ async function loadRemote(client, repo, ref, only) {
   const q = `?ref=${encodeURIComponent(ref)}`;
   const list = await client.get(`repos/${repo}/contents/.github/workflows${q}`, { immutable: true });
   const wanted = (Array.isArray(list) ? list : []).filter(
-    (f) => f.type === "file" && WORKFLOW_FILE.test(f.name) && (!only || f.name === only) && (f.size ?? 0) <= MAX_BYTES
+    (f) => f.type === "file" && WORKFLOW_FILE.test(f.name) && (!only || f.name === only) && (f.size ?? 0) <= MAX_BYTES2
   );
   const files = await Promise.all(
     wanted.sort((a, b) => a.name.localeCompare(b.name)).map(async (f) => {
@@ -9395,8 +9565,8 @@ _Cut to fit the job summary._` : md}
       );
     }
     const dir = env.RUNNER_TEMP || cwd;
-    const jsonPath = path3.join(dir, "cipulse-report.json");
-    const htmlPath = path3.join(dir, "cipulse-report.html");
+    const jsonPath = path4.join(dir, "cipulse-report.json");
+    const htmlPath = path4.join(dir, "cipulse-report.html");
     writeFileSync2(jsonPath, `${json(r)}
 `);
     writeFileSync2(htmlPath, `${html(r)}

@@ -1,3 +1,6 @@
+/** Where the runs come from. */
+export type Provider = 'github' | 'gitlab';
+
 /** Runner kinds GitHub prices differently. `other` is a larger or custom runner: counted, not priced. */
 export type RunnerKind = 'linux' | 'linux-arm' | 'windows' | 'macos' | 'self-hosted' | 'other';
 
@@ -31,6 +34,13 @@ export interface Job {
   /** started_at to completed_at, what the runner is busy (and billed) for. */
   total: number | null;
   steps: Step[];
+  /**
+   * False when the job ran but its phases could not be read (a GitLab job log without a token): setup, running and
+   * teardown are then unknown and left out of every percentile, never counted as zero. Undefined means known.
+   */
+  stepsKnown?: boolean;
+  /** GitLab compute minutes per minute of job time (the hosted runner's cost factor), or null when not billed. */
+  costFactor?: number | null;
 }
 
 export interface Run {
@@ -97,7 +107,8 @@ export interface Bucket {
 }
 
 export interface CostLine {
-  runner: RunnerKind;
+  /** A GitHub runner kind, or a GitLab runner tag. */
+  runner: string;
   jobs: number;
   /** Each job rounded up to a whole minute, as GitHub bills. */
   minutes: number;
@@ -133,6 +144,9 @@ export interface Outcomes {
 export interface Report {
   tool: 'cipulse';
   version: string;
+  provider: Provider;
+  /** The only host cipulse talked to: `api.github.com`, `gitlab.com` or a self-managed GitLab. */
+  host: string;
   repo: string;
   workflow: string | null;
   /** `runs` read; `measured` of them ran at least one step and feed the timings. */
@@ -145,7 +159,7 @@ export interface Report {
   outcomes: Outcomes;
   flakiness: Flakiness;
   /** The workflow files the YAML rules read, or null when they were not read. */
-  workflows: { source: string; files: { path: string; error: string | null }[] } | null;
+  workflows: { source: string; files: { path: string; error: string | null; includes?: number }[] } | null;
   findings: Finding[];
   counts: Record<Status, number>;
   runs: Run[];

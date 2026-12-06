@@ -70,6 +70,16 @@ node scripts/record-fixture.mjs owner/repo ci.yml 50 test/fixtures/name.json
 It keeps only the fields cipulse reads. **Record public repositories only.** For a private repository, add
 `--anonymise` and keep the file outside the repository (point `CIPULSE_PARITY` at it to run the parity test locally).
 
+For GitLab, record a public project anonymously (no token, so no job logs; user names and runner addresses are
+dropped):
+
+```bash
+node scripts/record-gitlab-fixture.mjs group/project 30 test/fixtures/gitlab-name.json [host]
+```
+
+`test/gitlab.test.ts` serves it through an offline GitLab API (`serveGitlab`), with synthetic job logs where a test
+needs the setup split.
+
 ## Style
 
 - Prettier and ESLint are enforced by `npm run check`. Run `npm run format` to fix formatting.

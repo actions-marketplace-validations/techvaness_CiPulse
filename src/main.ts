@@ -3,7 +3,7 @@ import { Command, InvalidArgumentError, Option } from 'commander';
 import { buildReport, exitCode, VERSION, type FailOn } from './audit.js';
 import { checkWorkflow, defaultExec, findToken, resolveRepo, UsageError, type Exec } from './auth.js';
 import { collect } from './collect.js';
-import { compareReports, resolvePoint, windows, type Comparison } from './compare.js';
+import { compareReports, resolvePoint, windows, type Comparison, type Point } from './compare.js';
 import { createClient, GitHubError, redact, type Client, type FetchLike } from './github.js';
 import { compareHtml, html } from './reporters/html.js';
 import { json } from './reporters/json.js';
@@ -11,6 +11,8 @@ import { compareMarkdown, markdown } from './reporters/markdown.js';
 import { pretty, prettyCompare } from './reporters/pretty.js';
 import { builtinRules } from './rules/index.js';
 import type { Report } from './types.js';
+import { gitlabCommit, gitlabReport, gitlabSession } from './gitlab/audit.js';
+import { gitlabOrigin, parseGitlab } from './gitlab/project.js';
 import { loadWorkflows } from './workflows.js';
 
 type Format = 'pretty' | 'json' | 'markdown' | 'html';
@@ -28,6 +30,7 @@ interface CommonFlags {
   cache: boolean;
   workflows: boolean;
   ciAuditBuckets?: boolean;
+  logs?: number;
 }
 
 interface AuditFlags extends CommonFlags {
@@ -54,6 +57,12 @@ export interface CliDeps {
 function positiveInt(v: string): number {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1 || n > 5000) throw new InvalidArgumentError('a whole number from 1 to 5000');
+  return n;
+}
+
+function count(v: string): number {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 5000) throw new InvalidArgumentError('a whole number from 0 to 5000');
   return n;
 }
 
@@ -85,7 +94,12 @@ function addCommon(cmd: Command): Command {
     .option('-v, --verbose', 'show passing findings too')
     .option('--no-cache', 'do not read or write the ETag cache in ~/.cache/cipulse')
     .option('--no-workflows', 'do not read workflow files (skips the YAML and honesty rules)')
-    .option('--ci-audit-buckets', "sort steps exactly like ci_audit.py (does not count 'Run npm ci' as setup)");
+    .option('--ci-audit-buckets', "sort steps exactly like ci_audit.py (does not count 'Run npm ci' as setup)")
+    .option(
+      '--logs <n>',
+      'GitLab: read the job logs of the newest n pipelines, for the setup split (default 30)',
+      count,
+    );
 }
 
 /** Runs the CLI and resolves to its exit code: 0 clean, 1 a finding at or above --fail-on, 2 usage or auth error. */
@@ -131,9 +145,57 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
     });
   }
 
+  /** What one command audits: a GitHub repository or a GitLab project, behind the same two calls. */
+  interface Source {
+    label: string;
+    workflow: string | undefined;
+    report(opts: CommonFlags, created?: string): Promise<Report>;
+    point(input: string): Promise<Point>;
+  }
+
+  function source(repoArg: string | undefined, opts: CommonFlags): Source {
+    const gl = repoArg ? parseGitlab(repoArg) : gitlabOrigin(cwd, exec);
+    if (gl) {
+      if (opts.workflow) {
+        throw new UsageError('A GitLab project has one pipeline configuration: --workflow does not apply.');
+      }
+      const s = gitlabSession(gl, {
+        env: deps.env ?? process.env,
+        exec,
+        fetch: deps.fetch,
+        cacheDir: opts.cache ? deps.cacheDir : null,
+        sleep: deps.sleep,
+      });
+      token = s.token;
+      return {
+        label: `${gl.host}/${gl.project}`,
+        workflow: undefined,
+        report: (o, created) =>
+          gitlabReport(s, gl, {
+            runs: o.runs ?? (created ? 50 : 150),
+            created,
+            logs: o.logs ?? 30,
+            workflows: o.workflows,
+            cwd,
+            exec,
+          }),
+        point: (input) => resolvePoint(s.client, '', input, (sha) => gitlabCommit(s, gl, sha)),
+      };
+    }
+    const repo = resolveRepo(repoArg, cwd, exec);
+    const workflow = checkWorkflow(opts.workflow);
+    const c = client(opts);
+    return {
+      label: repo,
+      workflow,
+      report: (o, created) => report(c, repo, workflow, o, created),
+      point: (input) => resolvePoint(c, repo, input),
+    };
+  }
+
   const program = new Command()
     .name('cipulse')
-    .description('An honest CI speed audit for GitHub Actions.')
+    .description('An honest CI speed audit for GitHub Actions and GitLab CI.')
     .version(VERSION)
     .exitOverride()
     .configureOutput({ writeOut: stdout, writeErr: stderr });
@@ -142,7 +204,7 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
     program
       .command('audit [repo]', { isDefault: true })
       .description(
-        'audit the last runs of a repository (the default command); repo is owner/repo or the origin remote',
+        'audit the last runs (the default command); repo is owner/repo, gitlab:group/project, a GitLab URL, or the origin remote',
       ),
   )
     .option('--list-rules', 'list every rule and exit')
@@ -153,11 +215,12 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
         for (const r of builtinRules) stdout(`${r.id.padEnd(28)} ${r.title}\n`);
         return;
       }
-      const repo = resolveRepo(repoArg, cwd, exec);
-      const workflow = checkWorkflow(opts.workflow);
-      const c = client(opts);
-      const r = await report(c, repo, workflow, opts);
-      if (!r.window.runs) throw new UsageError(`No completed runs found for ${repo}${workflow ? ` ${workflow}` : ''}.`);
+      const src = source(repoArg, opts);
+      const repo = src.label;
+      const r = await src.report(opts);
+      if (!r.window.runs) {
+        throw new UsageError(`No completed runs found for ${repo}${src.workflow ? ` ${src.workflow}` : ''}.`);
+      }
       const format = formatOf(opts);
       const text =
         format === 'json'
@@ -181,24 +244,20 @@ export async function main(argv: string[], deps: CliDeps = {}): Promise<number> 
     .exitOverride()
     .configureOutput({ writeOut: stdout, writeErr: stderr })
     .action(async (repoArg: string | undefined, opts: CompareFlags) => {
-      const repo = resolveRepo(repoArg, cwd, exec);
-      const workflow = checkWorkflow(opts.workflow);
       if (!opts.before && !opts.after) throw new UsageError('compare needs --before, --after, or both.');
-      const c = client(opts);
+      const src = source(repoArg, opts);
+      const repo = src.label;
       const points = {
-        before: opts.before ? await resolvePoint(c, repo, opts.before) : undefined,
-        after: opts.after ? await resolvePoint(c, repo, opts.after) : undefined,
+        before: opts.before ? await src.point(opts.before) : undefined,
+        after: opts.after ? await src.point(opts.after) : undefined,
       };
       const win = windows(points.before, points.after);
-      const [before, after] = await Promise.all([
-        report(c, repo, workflow, opts, win.before),
-        report(c, repo, workflow, opts, win.after),
-      ]);
+      const [before, after] = await Promise.all([src.report(opts, win.before), src.report(opts, win.after)]);
       if (!before.window.runs)
         throw new UsageError(`No completed runs before ${(points.before ?? points.after)!.input}.`);
       if (!after.window.runs)
         throw new UsageError(`No completed runs from ${(points.after ?? points.before)!.input} on.`);
-      const cmp: Comparison = compareReports({ repo, workflow: workflow ?? null, points, before, after });
+      const cmp: Comparison = compareReports({ repo, workflow: before.workflow, points, before, after });
       const format = formatOf(opts);
       const text =
         format === 'json'

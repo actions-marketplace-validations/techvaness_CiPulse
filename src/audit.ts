@@ -3,11 +3,12 @@ import { flakiness } from './rules/flakiness.js';
 import { builtinRules } from './rules/index.js';
 import type { AuditContext, Rule } from './rules/types.js';
 import { estimateCost } from './stats.js';
-import { buckets, jobRows, PR_EVENTS, stepRows, triggerRows } from './tables.js';
-import type { Finding, Job, Report, Run, Status } from './types.js';
+import { estimateGitlabCost } from './gitlab/cost.js';
+import { buckets, jobRan, jobRows, PR_EVENTS, stepRows, triggerRows } from './tables.js';
+import type { Finding, Provider, Report, Run, Status } from './types.js';
 import type { Workflows } from './workflows.js';
 
-export { buckets, jobRows, stepRows, triggerRows } from './tables.js';
+export { buckets, jobRan, jobRows, stepRows, triggerRows } from './tables.js';
 
 const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
 export const VERSION = pkg.version;
@@ -39,11 +40,10 @@ export interface AuditInput {
   publicRepo: boolean;
   workflows?: Workflows | null;
   rules?: readonly Rule[];
-}
-
-/** A job that never ran a step (billing lock, no runner, invalid workflow) measures nothing. */
-export function jobRan(job: Job): boolean {
-  return job.steps.length > 0;
+  /** Default `github`. */
+  provider?: Provider;
+  /** Default `api.github.com`. */
+  host?: string;
 }
 
 /** Runs with at least one job that ran, keeping only the jobs that ran. Timings come from these alone. */
@@ -68,6 +68,7 @@ export function buildReport(input: AuditInput): Report {
     jobs,
     prJobs,
     workflows: input.workflows ?? null,
+    provider: input.provider ?? 'github',
   };
   const findings = runRules(ctx, input.rules);
 
@@ -85,6 +86,8 @@ export function buildReport(input: AuditInput): Report {
   return {
     tool: 'cipulse',
     version: VERSION,
+    provider: ctx.provider,
+    host: input.host ?? (ctx.provider === 'gitlab' ? 'gitlab.com' : 'api.github.com'),
     repo: input.repo,
     workflow: input.workflow,
     window: { runs: all.length, measured: runs.length, from: dates[0] ?? '', to: dates[dates.length - 1] ?? '' },
@@ -92,16 +95,27 @@ export function buildReport(input: AuditInput): Report {
     jobs,
     slowestJob: slowest ? { name: slowest.name, steps: stepRows(runs, slowest.name) } : null,
     buckets: buckets(runs),
-    cost: estimateCost(
-      runs.flatMap((r) => r.jobs),
-      input.publicRepo,
-    ),
+    cost:
+      ctx.provider === 'gitlab'
+        ? estimateGitlabCost(
+            runs.flatMap((r) => r.jobs),
+            input.publicRepo,
+            input.host ?? 'gitlab.com',
+          )
+        : estimateCost(
+            runs.flatMap((r) => r.jobs),
+            input.publicRepo,
+          ),
     outcomes,
     flakiness: flakiness(all),
     workflows: input.workflows
       ? {
           source: input.workflows.source,
-          files: input.workflows.files.map((f) => ({ path: f.path, error: f.error ?? null })),
+          files: input.workflows.files.map((f) => ({
+            path: f.path,
+            error: f.error ?? null,
+            ...(f.includes ? { includes: f.includes } : {}),
+          })),
         }
       : null,
     findings,

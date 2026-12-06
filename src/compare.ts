@@ -15,12 +15,20 @@ export interface Point {
 const DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 const SHA = /^[0-9a-f]{7,40}$/i;
 
-export async function resolvePoint(client: Client, repo: string, input: string): Promise<Point> {
+/** Looks a commit up on a provider other than GitHub (GitLab), returning its full SHA and commit time. */
+export type CommitLookup = (sha: string) => Promise<{ sha: string; at: string | null }>;
+
+export async function resolvePoint(client: Client, repo: string, input: string, lookup?: CommitLookup): Promise<Point> {
   const s = input.trim();
   if (DATE.test(s)) {
     const t = Date.parse(s.length === 10 ? `${s}T00:00:00Z` : s);
     if (Number.isNaN(t)) throw new UsageError(`Not a date: ${JSON.stringify(input)}.`);
     return { input: s, kind: 'date', at: new Date(t).toISOString() };
+  }
+  if (SHA.test(s) && lookup) {
+    const c = await lookup(s);
+    if (!c.at) throw new UsageError(`Commit ${s} has no commit date.`);
+    return { input: s, kind: 'commit', at: new Date(c.at).toISOString(), sha: c.sha };
   }
   if (SHA.test(s)) {
     const c = await client.get<{ sha: string; commit?: { committer?: { date?: string } } }>(

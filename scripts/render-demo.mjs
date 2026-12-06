@@ -1,8 +1,10 @@
 // Renders assets/demo.svg, an animated terminal, from a REAL cipulse run. The run history is a seeded, made-up
 // repository (acme/shop) served by an offline fetch, so the picture shows exactly what the CLI prints and never
 // exposes anyone's private CI. Run: npm run assets (after npm run build)
+// With --gitlab it renders assets/demo-gitlab.svg instead, from the recorded public fdroid/fdroidserver pipelines
+// (test/fixtures/gitlab-fdroidserver.json), read the way an anonymous user reads them: no job logs.
 import { Buffer } from 'node:buffer';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 process.env.FORCE_COLOR = '1';
 delete process.env.NO_COLOR;
@@ -181,12 +183,41 @@ async function fetch(url) {
   return respond(200, { private: true });
 }
 
+/** The recorded GitLab project, served offline. */
+function gitlabFetch() {
+  const fx = JSON.parse(readFileSync(new URL('../test/fixtures/gitlab-fdroidserver.json', import.meta.url), 'utf8'));
+  const text = (status, body, headers = {}) => ({
+    status,
+    headers: { get: (n) => headers[n.toLowerCase()] ?? null },
+    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+  });
+  return async (url) => {
+    const u = new URL(url);
+    const p = u.pathname;
+    let m;
+    if (p.endsWith('/pipelines')) {
+      const page = Number(u.searchParams.get('page') ?? '1');
+      const per = Number(u.searchParams.get('per_page') ?? '20');
+      return text(200, fx.pipelines.slice((page - 1) * per, page * per));
+    }
+    if ((m = /\/pipelines\/(\d+)\/jobs$/.exec(p))) return text(200, fx.jobs[m[1]] ?? []);
+    if (p.endsWith('/raw')) return text(200, fx.ci);
+    if (p.endsWith('/trace')) return text(401, { message: '401 Unauthorized' });
+    return text(200, fx.info);
+  };
+}
+
+const gitlab = process.argv.includes('--gitlab');
+const CMD = gitlab
+  ? ['gitlab:fdroid/fdroidserver', '--runs', '30']
+  : ['acme/shop', '--workflow', 'ci.yml', '--runs', '120'];
+
 let text = '';
 // --json, --markdown or --html prints that report instead, for the README examples and screenshots.
 const asFormat = ['--json', '--markdown', '--html'].find((f) => process.argv.includes(f));
-await main(['acme/shop', '--workflow', 'ci.yml', '--runs', '120', ...(asFormat ? [asFormat] : [])], {
-  fetch,
-  env: { GITHUB_TOKEN: 'demo' },
+await main([...CMD, ...(asFormat ? [asFormat] : [])], {
+  fetch: gitlab ? gitlabFetch() : fetch,
+  env: gitlab ? {} : { GITHUB_TOKEN: 'demo' },
   exec: () => '',
   cacheDir: null,
   stdout: (s) => (text += s),
@@ -195,8 +226,9 @@ await main(['acme/shop', '--workflow', 'ci.yml', '--runs', '120', ...(asFormat ?
 if (asFormat) {
   process.stdout.write(text);
 } else {
-  writeFileSync(new URL('../assets/demo.svg', import.meta.url), terminal(text));
-  console.log('assets/demo.svg');
+  const out = gitlab ? 'assets/demo-gitlab.svg' : 'assets/demo.svg';
+  writeFileSync(new URL(`../${out}`, import.meta.url), terminal(text));
+  console.log(out);
 }
 
 // ---------------------------------------------------------------- ANSI to SVG
@@ -249,7 +281,7 @@ function terminal(raw) {
       return `<text x="24" y="${TOP + i * LH}" class="l" style="animation-delay:${(1.4 + i * 0.045).toFixed(2)}s">${spans}</text>`;
     })
     .join('\n  ');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="cipulse auditing 120 runs of a sample repository: p50 and p95 per trigger and per job, a step breakdown of the slowest job, where the time goes, an estimated bill, and findings with fixes">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${gitlab ? 'cipulse auditing 30 GitLab pipelines of fdroid/fdroidserver without a token: p50 and p95 per trigger and per job, compute minutes per hosted runner, and findings from .gitlab-ci.yml with fixes' : 'cipulse auditing 120 runs of a sample repository: p50 and p95 per trigger and per job, a step breakdown of the slowest job, where the time goes, an estimated bill, and findings with fixes'}">
   <style>
     text { font: 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; white-space: pre; }
     .l { opacity: 0; animation: in .25s ease-out forwards; }
@@ -262,8 +294,8 @@ function terminal(raw) {
   <rect width="${width}" height="36" rx="12" fill="#161b22"/>
   <rect y="24" width="${width}" height="12" fill="#161b22"/>
   <circle cx="22" cy="18" r="6" fill="#ff5f57"/><circle cx="42" cy="18" r="6" fill="#febc2e"/><circle cx="62" cy="18" r="6" fill="#28c840"/>
-  <text x="${width / 2}" y="23" text-anchor="middle" fill="${DIM}" style="font-size:12px">~/code/shop</text>
-  <text x="24" y="60"><tspan fill="#3fb950">$</tspan> <tspan fill="${FG}" class="typed">npx cipulse --workflow ci.yml --runs 120</tspan></text>
+  <text x="${width / 2}" y="23" text-anchor="middle" fill="${DIM}" style="font-size:12px">${gitlab ? '~' : '~/code/shop'}</text>
+  <text x="24" y="60"><tspan fill="#3fb950">$</tspan> <tspan fill="${FG}" class="typed">npx cipulse ${gitlab ? 'gitlab:fdroid/fdroidserver --runs 30' : '--workflow ci.yml --runs 120'}</tspan></text>
   ${body}
 </svg>
 `;

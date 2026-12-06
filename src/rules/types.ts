@@ -1,4 +1,4 @@
-import type { Finding, JobRow, Run, Status, TriggerRow } from '../types.js';
+import type { Finding, JobRow, Provider, Run, Status, TriggerRow } from '../types.js';
 import type { Workflows } from '../workflows.js';
 
 /** What every rule reads: the runs and the tables already computed from them. */
@@ -17,6 +17,8 @@ export interface AuditContext {
   prJobs: JobRow[];
   /** The workflow files, or null when they could not be read (the YAML rules then stay silent). */
   workflows: Workflows | null;
+  /** Words and fixes differ: a GitLab merge request is a GitHub pull request. */
+  provider: Provider;
 }
 
 export interface Rule {

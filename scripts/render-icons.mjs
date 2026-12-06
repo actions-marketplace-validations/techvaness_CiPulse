@@ -27,6 +27,7 @@ const ICONS = {
   pulse: ['heart-pulse', '#f85149'],
   compare: ['git-compare', '#3fb950'],
   formats: ['file-text', BLUE],
+  gitlab: ['git-merge', '#fc6d26'],
 };
 /** Small filled dots for the bucket legend and statuses. */
 const DOTS = {

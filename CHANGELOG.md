@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.0.0 (2026-12-06)
+
+**GitLab CI**, behind the same rule API as GitHub Actions: `npx cipulse gitlab:group/project`, a GitLab URL, or a
+checkout whose `origin` is on a GitLab host. GitLab.com and self-managed instances (https only).
+
+- Pipelines are runs and the pipeline `source` is the trigger, so budgets are checked on merge request pipelines.
+  Waiting is the job's `queued_duration`.
+- Retried jobs are read with `include_retried`: a job that failed and passed on retry counts as a rerun that turned
+  green, exactly like a GitHub re-run.
+- The setup split comes from the runner sections in job logs (`prepare_executor`, `get_sources`, `restore_cache`,
+  `step_script`, `after_script`, ...). Logs need a token (`GITLAB_TOKEN` with `read_api`, or `glab`), are read for
+  the newest `--logs` pipelines (default 30), and stay in memory. Without them, setup is shown as unknown, never as
+  zero, and the new `runs/no-logs` finding says why.
+- Compute minutes per GitLab-hosted runner tag, with the cost factors checked 2026-12-06, priced at $10 per 1,000
+  additional minutes. Your own runners and self-managed instances cost no minutes.
+- `.gitlab-ci.yml` is read (with `extends`, `default:`, `inherit:`, `parallel` and matrix names; `include:` is
+  counted, not followed) and the workflow and honesty rules speak GitLab: `interruptible`, `cache:key:files`,
+  `GIT_DEPTH: 0`, `allow_failure`, `retry:` (infrastructure-only retries pass) and `timeout:`.
+- `cipulse compare` works on GitLab, with commit points looked up on the GitLab host.
+- Reports say "merge request", "pipeline" and "compute minutes" for GitLab, and the HTML footer names the host
+  that was read.
+
+**Also**
+
+- Reports carry `provider` and `host` (JSON adds two fields; nothing else changes for GitHub).
+- An error names the host that answered (`api.github.com rejected the token`) instead of always "GitHub".
+- The README demo has a GitLab twin, rendered from 30 recorded public pipelines of fdroid/fdroidserver.
+- `scripts/record-gitlab-fixture.mjs` records a public GitLab project anonymously.
+
 ## 0.3.0 (2026-12-06)
 
 **The GitHub Action.** `uses: techvaness/CiPulse@v0` on a schedule:

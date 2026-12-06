@@ -3,9 +3,12 @@ import { dur } from '../stats.js';
 import { printable } from '../text.js';
 import type { Finding, JobRow, Status } from '../types.js';
 import type { WfJob, WfStep, Workflow } from '../workflows.js';
+import { infraOnly } from '../gitlab/ci.js';
 import type { AuditContext, Rule } from './types.js';
 
-const PR_EVENTS = ['pull_request', 'pull_request_target'];
+const PR_EVENTS = ['pull_request', 'pull_request_target', 'merge_request_event'];
+
+const gitlab = (ctx: AuditContext): boolean => ctx.provider === 'gitlab';
 
 /** Workflows the report is about: the one named with --workflow, or all of them. Broken files are skipped. */
 function workflows(ctx: AuditContext): Workflow[] {
@@ -44,7 +47,9 @@ const cancelInProgress: Rule = {
         out.push({
           id: this.id,
           status: 'PASS',
-          message: `${w.path} cancels superseded pull request runs.`,
+          message: gitlab(ctx)
+            ? `${w.path} lets a newer push cancel a superseded merge request pipeline.`
+            : `${w.path} cancels superseded pull request runs.`,
           evidence: [],
         });
         continue;
@@ -52,11 +57,19 @@ const cancelInProgress: Rule = {
       out.push({
         id: this.id,
         status: 'WARN',
-        message: `${w.path} runs on pull requests but does not cancel a run when a newer push supersedes it.`,
+        message: gitlab(ctx)
+          ? `${w.path} runs merge request pipelines, but a newer push cannot cancel the one it supersedes.`
+          : `${w.path} runs on pull requests but does not cancel a run when a newer push supersedes it.`,
         evidence: [
-          w.hasConcurrency ? 'It has a concurrency group without cancel-in-progress.' : 'It has no concurrency group.',
+          gitlab(ctx)
+            ? 'Not every job is `interruptible: true`, so once one has started GitLab will not auto-cancel the pipeline.'
+            : w.hasConcurrency
+              ? 'It has a concurrency group without cancel-in-progress.'
+              : 'It has no concurrency group.',
         ],
-        fix: "Add `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }} }` so stale runs stop taking runners.",
+        fix: gitlab(ctx)
+          ? 'Set `interruptible: true` under `default:` (and `false` only on deploy jobs), with Auto-cancel redundant pipelines on, so stale pipelines stop taking runners.'
+          : "Add `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }} }` so stale runs stop taking runners.",
       });
     }
     return out;
@@ -90,6 +103,7 @@ function installs(j: WfJob): Set<Eco> {
 
 /** Ecosystems a job caches. A plain actions/cache step is taken to cover all of them. */
 function caches(j: WfJob): Set<Eco> | 'all' {
+  if (j.cacheDeclared) return 'all';
   const out = new Set<Eco>();
   for (const s of j.steps) {
     const uses = (s.uses ?? '').toLowerCase();
@@ -132,9 +146,11 @@ const dependencyCache: Rule = {
         status: 'WARN',
         message: `${w.path}: ${lines.length === 1 ? '1 job installs' : `${lines.length} jobs install`} ${[...ecos].join(' and ')} dependencies with no cache.`,
         evidence: lines,
-        fix: ecos.has('node')
-          ? 'Add `cache: npm` (or pnpm, yarn) to actions/setup-node, keyed on the lockfile, so installs restore instead of download.'
-          : 'Cache the package directory with actions/cache keyed on the lockfile (or the cache option of the setup action).',
+        fix: gitlab(ctx)
+          ? 'Add a `cache:` keyed on the lockfile (`key: { files: [package-lock.json] }`) over the package manager cache (for example `.npm/` with `npm ci --cache .npm --prefer-offline`), so installs restore instead of download.'
+          : ecos.has('node')
+            ? 'Add `cache: npm` (or pnpm, yarn) to actions/setup-node, keyed on the lockfile, so installs restore instead of download.'
+            : 'Cache the package directory with actions/cache keyed on the lockfile (or the cache option of the setup action).',
       });
     }
     if (checked && !out.length) {
@@ -162,6 +178,19 @@ const fullClone: Rule = {
     const out: Finding[] = [];
     for (const w of workflows(ctx)) {
       for (const j of w.jobs) {
+        if (j.fullClone) {
+          if (j.steps.some((s) => NEEDS_HISTORY.test(s.run ?? ''))) continue;
+          out.push({
+            id: this.id,
+            status: 'WARN',
+            message: `${where(w, j)} clones the whole history (\`GIT_DEPTH: 0\`) but no script line seems to read it.`,
+            evidence: [
+              'No git log, describe, diff against a base, changesets, release or secret-scan command was found in the job.',
+            ],
+            fix: 'Drop `GIT_DEPTH: 0` so the job gets a shallow clone (or set a small `GIT_DEPTH` the tool needs).',
+          });
+          continue;
+        }
         const full = j.steps.filter(
           (s) =>
             /^actions\/checkout@/i.test(s.uses ?? '') && (s.with['fetch-depth'] === 0 || s.with['fetch-depth'] === '0'),
@@ -261,7 +290,10 @@ const continueOnError: Rule = {
           out.push(
             honesty(
               j.continueOnError === true && jobIsCheck ? 'FAIL' : 'WARN',
-              `${where(w, j)} has \`continue-on-error: ${String(j.continueOnError)}\`: the whole job can fail and the run still goes green.`,
+              gitlab(ctx)
+                ? `${where(w, j)} has \`allow_failure: ${j.continueOnError === true ? 'true' : '{ exit_codes }'}\`: the job can fail and the pipeline still goes green.`
+                : `${where(w, j)} has \`continue-on-error: ${String(j.continueOnError)}\`: the whole job can fail and the run still goes green.`,
+              gitlab(ctx),
             ),
           );
         }
@@ -272,6 +304,7 @@ const continueOnError: Rule = {
             honesty(
               s.continueOnError === true && isCheck ? 'FAIL' : 'WARN',
               `${where(w, j, s)} has \`continue-on-error: ${String(s.continueOnError)}\`${isCheck ? ': a failing check would still pass.' : '.'}`,
+              false,
             ),
           );
         }
@@ -289,13 +322,15 @@ const continueOnError: Rule = {
   },
 };
 
-function honesty(status: Status, message: string): Finding {
+function honesty(status: Status, message: string, onGitlab: boolean): Finding {
   return {
     id: 'honesty/continue-on-error',
     status,
     message,
     evidence: [],
-    fix: 'Remove continue-on-error and fix what fails. If the step is truly optional, move it out of the required workflow instead of hiding its result.',
+    fix: onGitlab
+      ? 'Remove allow_failure and fix what fails. If the job is truly optional, run it outside the merge request pipeline instead of hiding its result.'
+      : 'Remove continue-on-error and fix what fails. If the step is truly optional, move it out of the required workflow instead of hiding its result.',
   };
 }
 
@@ -319,6 +354,15 @@ const retries: Rule = {
     const out: Finding[] = [];
     for (const w of workflows(ctx)) {
       for (const j of w.jobs) {
+        if (j.retry && !infraOnly(j.retry)) {
+          const isCheck = CHECKS.test(`${j.id} ${j.steps.map((s) => s.run ?? '').join(' ')}`);
+          out.push(
+            retry(
+              isCheck ? 'FAIL' : 'WARN',
+              `${where(w, j)} has \`retry: ${j.retry.max}\`${j.retry.when.includes('always') ? '' : ` on ${j.retry.when.join(', ')}`}: a failing job runs again until it passes, so a flaky check reports green.`,
+            ),
+          );
+        }
         for (const s of j.steps) {
           if (s.uses && RETRY_ACTIONS.test(s.uses)) {
             out.push(retry('FAIL', `${where(w, j, s)} wraps a command in a retry action (${printable(s.uses)}).`));
@@ -380,9 +424,9 @@ const timeoutPadding: Rule = {
         out.push({
           id: this.id,
           status: 'WARN',
-          message: `${where(w, j)} allows ${j.timeoutMinutes} minutes, but the job takes ${dur(p95)} at p95.`,
+          message: `${where(w, j)} allows ${Math.round(j.timeoutMinutes)} minutes, but the job takes ${dur(p95)} at p95.`,
           evidence: [`${rows.reduce((n, r) => n + r.n, 0)} runs measured.`],
-          fix: `Bring timeout-minutes down to about 3 times p95 (${Math.max(5, Math.ceil((3 * p95) / 60))} minutes), so a hung test fails fast instead of holding a runner.`,
+          fix: `Bring ${gitlab(ctx) ? '`timeout:`' : 'timeout-minutes'} down to about 3 times p95 (${Math.max(5, Math.ceil((3 * p95) / 60))} minutes), so a hung test fails fast instead of holding a runner.`,
         });
       }
     }
