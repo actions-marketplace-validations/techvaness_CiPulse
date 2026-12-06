@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+# Local AI assistant files stay on the owner's machine
+CLAUDE.md
+CLAUDE.local.md
+.claude/

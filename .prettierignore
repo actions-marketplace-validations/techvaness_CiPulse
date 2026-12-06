@@ -1,0 +1,5 @@
+dist
+coverage
+package-lock.json
+README.md
+test/fixtures/**/*.json

@@ -1,0 +1,516 @@
+{
+ "repo": {
+  "private": false
+ },
+ "runs": [
+  {
+   "id": 47636007336,
+   "name": "CI",
+   "workflow_id": 442859568,
+   "run_attempt": 1,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "created_at": "2026-12-06T09:59:36Z",
+   "head_sha": "96d47752836737fb61cb6a2786f15cfdc7382dc4",
+   "head_branch": "main"
+  },
+  {
+   "id": 47636006462,
+   "name": "pages build and deployment",
+   "workflow_id": 442859746,
+   "run_attempt": 1,
+   "event": "dynamic",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-06T09:59:35Z",
+   "head_sha": "96d47752836737fb61cb6a2786f15cfdc7382dc4",
+   "head_branch": "main"
+  },
+  {
+   "id": 47635360528,
+   "name": "pages build and deployment",
+   "workflow_id": 442859746,
+   "run_attempt": 1,
+   "event": "dynamic",
+   "status": "completed",
+   "conclusion": "success",
+   "created_at": "2026-12-06T09:51:51Z",
+   "head_sha": "e08ef0a09190f5cf0785e4414ea0719853fd3ae5",
+   "head_branch": "main"
+  },
+  {
+   "id": 47635348763,
+   "name": "CI",
+   "workflow_id": 442859568,
+   "run_attempt": 1,
+   "event": "push",
+   "status": "completed",
+   "conclusion": "failure",
+   "created_at": "2026-12-06T09:51:42Z",
+   "head_sha": "e08ef0a09190f5cf0785e4414ea0719853fd3ae5",
+   "head_branch": "main"
+  }
+ ],
+ "jobs": {
+  "47635360528/1": [
+   {
+    "id": 146037132660,
+    "name": "build",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-06T09:51:52Z",
+    "started_at": "2026-12-06T09:51:54Z",
+    "completed_at": "2026-12-06T09:52:15Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": [
+     {
+      "name": "Set up job",
+      "number": 1,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:51:55Z",
+      "completed_at": "2026-12-06T09:51:56Z"
+     },
+     {
+      "name": "Pull ghcr.io/actions/jekyll-build-pages:v1.0.13",
+      "number": 2,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:51:56Z",
+      "completed_at": "2026-12-06T09:52:03Z"
+     },
+     {
+      "name": "Checkout",
+      "number": 3,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:03Z",
+      "completed_at": "2026-12-06T09:52:04Z"
+     },
+     {
+      "name": "Build with Jekyll",
+      "number": 4,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:04Z",
+      "completed_at": "2026-12-06T09:52:12Z"
+     },
+     {
+      "name": "Upload artifact",
+      "number": 5,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:12Z",
+      "completed_at": "2026-12-06T09:52:13Z"
+     },
+     {
+      "name": "Post Checkout",
+      "number": 10,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:13Z",
+      "completed_at": "2026-12-06T09:52:13Z"
+     },
+     {
+      "name": "Complete job",
+      "number": 11,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:13Z",
+      "completed_at": "2026-12-06T09:52:13Z"
+     }
+    ]
+   },
+   {
+    "id": 146037238396,
+    "name": "report-build-status",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-06T09:52:15Z",
+    "started_at": "2026-12-06T09:52:18Z",
+    "completed_at": "2026-12-06T09:52:21Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": [
+     {
+      "name": "Set up job",
+      "number": 1,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:18Z",
+      "completed_at": "2026-12-06T09:52:18Z"
+     },
+     {
+      "name": "Report Build Status",
+      "number": 2,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:19Z",
+      "completed_at": "2026-12-06T09:52:19Z"
+     },
+     {
+      "name": "Complete job",
+      "number": 3,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:19Z",
+      "completed_at": "2026-12-06T09:52:20Z"
+     }
+    ]
+   },
+   {
+    "id": 146037238429,
+    "name": "deploy",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-06T09:52:15Z",
+    "started_at": "2026-12-06T09:52:19Z",
+    "completed_at": "2026-12-06T09:52:28Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": [
+     {
+      "name": "Set up job",
+      "number": 1,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:20Z",
+      "completed_at": "2026-12-06T09:52:20Z"
+     },
+     {
+      "name": "Deploy to GitHub Pages",
+      "number": 2,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:20Z",
+      "completed_at": "2026-12-06T09:52:26Z"
+     },
+     {
+      "name": "Complete job",
+      "number": 3,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:52:26Z",
+      "completed_at": "2026-12-06T09:52:26Z"
+     }
+    ]
+   }
+  ],
+  "47636006462/1": [
+   {
+    "id": 146039250484,
+    "name": "build",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:39Z",
+    "completed_at": "2026-12-06T10:00:00Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": [
+     {
+      "name": "Set up job",
+      "number": 1,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:39Z",
+      "completed_at": "2026-12-06T09:59:41Z"
+     },
+     {
+      "name": "Pull ghcr.io/actions/jekyll-build-pages:v1.0.13",
+      "number": 2,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:41Z",
+      "completed_at": "2026-12-06T09:59:48Z"
+     },
+     {
+      "name": "Checkout",
+      "number": 3,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:48Z",
+      "completed_at": "2026-12-06T09:59:50Z"
+     },
+     {
+      "name": "Build with Jekyll",
+      "number": 4,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:50Z",
+      "completed_at": "2026-12-06T09:59:57Z"
+     },
+     {
+      "name": "Upload artifact",
+      "number": 5,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:57Z",
+      "completed_at": "2026-12-06T09:59:58Z"
+     },
+     {
+      "name": "Post Checkout",
+      "number": 10,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:58Z",
+      "completed_at": "2026-12-06T09:59:58Z"
+     },
+     {
+      "name": "Complete job",
+      "number": 11,
+      "conclusion": "success",
+      "started_at": "2026-12-06T09:59:58Z",
+      "completed_at": "2026-12-06T09:59:58Z"
+     }
+    ]
+   },
+   {
+    "id": 146039355417,
+    "name": "deploy",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-06T10:00:00Z",
+    "started_at": "2026-12-06T10:00:04Z",
+    "completed_at": "2026-12-06T10:00:14Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": [
+     {
+      "name": "Set up job",
+      "number": 1,
+      "conclusion": "success",
+      "started_at": "2026-12-06T10:00:05Z",
+      "completed_at": "2026-12-06T10:00:06Z"
+     },
+     {
+      "name": "Deploy to GitHub Pages",
+      "number": 2,
+      "conclusion": "success",
+      "started_at": "2026-12-06T10:00:06Z",
+      "completed_at": "2026-12-06T10:00:12Z"
+     },
+     {
+      "name": "Complete job",
+      "number": 3,
+      "conclusion": "success",
+      "started_at": "2026-12-06T10:00:12Z",
+      "completed_at": "2026-12-06T10:00:12Z"
+     }
+    ]
+   },
+   {
+    "id": 146039355455,
+    "name": "report-build-status",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-06T10:00:00Z",
+    "started_at": "2026-12-06T10:00:02Z",
+    "completed_at": "2026-12-06T10:00:05Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": [
+     {
+      "name": "Set up job",
+      "number": 1,
+      "conclusion": "success",
+      "started_at": "2026-12-06T10:00:03Z",
+      "completed_at": "2026-12-06T10:00:03Z"
+     },
+     {
+      "name": "Report Build Status",
+      "number": 2,
+      "conclusion": "success",
+      "started_at": "2026-12-06T10:00:03Z",
+      "completed_at": "2026-12-06T10:00:04Z"
+     },
+     {
+      "name": "Complete job",
+      "number": 3,
+      "conclusion": "success",
+      "started_at": "2026-12-06T10:00:04Z",
+      "completed_at": "2026-12-06T10:00:04Z"
+     }
+    ]
+   }
+  ],
+  "47636007336/1": [
+   {
+    "id": 146039250546,
+    "name": "Demo page matches template and sample data",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:39Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146039250649,
+    "name": "Tests (ubuntu-latest, Python 3.10)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:39Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146039250694,
+    "name": "Tests (windows-latest, Python 3.13)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:39Z",
+    "labels": [
+     "windows-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146039250705,
+    "name": "Tests (macos-latest, Python 3.13)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:40Z",
+    "labels": [
+     "macos-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146039250719,
+    "name": "Tests (windows-latest, Python 3.10)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:39Z",
+    "labels": [
+     "windows-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146039250724,
+    "name": "Tests (ubuntu-latest, Python 3.13)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:39Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146039250747,
+    "name": "Tests (macos-latest, Python 3.10)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:59:36Z",
+    "started_at": "2026-12-06T09:59:36Z",
+    "completed_at": "2026-12-06T09:59:40Z",
+    "labels": [
+     "macos-latest"
+    ],
+    "steps": []
+   }
+  ],
+  "47635348763/1": [
+   {
+    "id": 146037089620,
+    "name": "Demo page matches template and sample data",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:46Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146037089823,
+    "name": "Tests (ubuntu-latest, Python 3.10)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:45Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146037089833,
+    "name": "Tests (ubuntu-latest, Python 3.13)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:45Z",
+    "labels": [
+     "ubuntu-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146037089856,
+    "name": "Tests (windows-latest, Python 3.10)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:45Z",
+    "labels": [
+     "windows-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146037089857,
+    "name": "Tests (macos-latest, Python 3.10)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:46Z",
+    "labels": [
+     "macos-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146037089893,
+    "name": "Tests (windows-latest, Python 3.13)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:46Z",
+    "labels": [
+     "windows-latest"
+    ],
+    "steps": []
+   },
+   {
+    "id": 146037089944,
+    "name": "Tests (macos-latest, Python 3.13)",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-06T09:51:43Z",
+    "started_at": "2026-12-06T09:51:43Z",
+    "completed_at": "2026-12-06T09:51:47Z",
+    "labels": [
+     "macos-latest"
+    ],
+    "steps": []
+   }
+  ]
+ },
+ "attempts": {},
+ "source": "techvaness/Claude-Code-Wrap",
+ "workflow": null
+}

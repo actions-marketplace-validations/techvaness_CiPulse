@@ -1,0 +1,360 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reporter snapshots > json 1`] = `
+"{
+  "tool": "cipulse",
+  "version": "<version>",
+  "repo": "techvaness/Claude-Code-Wrap",
+  "workflow": null,
+  "window": {
+    "runs": 4,
+    "measured": 2,
+    "from": "2026-12-06",
+    "to": "2026-12-06"
+  },
+  "byTrigger": [
+    {
+      "event": "dynamic",
+      "n": 2,
+      "p50": 38,
+      "p95": 38.9
+    },
+    {
+      "event": "ALL",
+      "n": 2,
+      "p50": 38,
+      "p95": 38.9
+    }
+  ],
+  "jobs": [
+    {
+      "name": "build",
+      "n": 2,
+      "waiting": {
+        "n": 2,
+        "p50": 2.5,
+        "p95": 2.95
+      },
+      "setup": {
+        "n": 2,
+        "p50": 3,
+        "p95": 3.9
+      },
+      "running": {
+        "n": 2,
+        "p50": 18,
+        "p95": 18.9
+      },
+      "total": {
+        "n": 2,
+        "p50": 21,
+        "p95": 21
+      }
+    },
+    {
+      "name": "deploy",
+      "n": 2,
+      "waiting": {
+        "n": 2,
+        "p50": 4,
+        "p95": 4
+      },
+      "setup": {
+        "n": 2,
+        "p50": 0.5,
+        "p95": 0.95
+      },
+      "running": {
+        "n": 2,
+        "p50": 9,
+        "p95": 9
+      },
+      "total": {
+        "n": 2,
+        "p50": 9.5,
+        "p95": 9.95
+      }
+    },
+    {
+      "name": "report-build-status",
+      "n": 2,
+      "waiting": {
+        "n": 2,
+        "p50": 2.5,
+        "p95": 2.95
+      },
+      "setup": {
+        "n": 2,
+        "p50": 0,
+        "p95": 0
+      },
+      "running": {
+        "n": 2,
+        "p50": 2.5,
+        "p95": 2.95
+      },
+      "total": {
+        "n": 2,
+        "p50": 3,
+        "p95": 3
+      }
+    }
+  ],
+  "slowestJob": {
+    "name": "build",
+    "steps": [
+      {
+        "name": "Set up job",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 1.5,
+          "p95": 1.95
+        },
+        "bucket": "setup"
+      },
+      {
+        "name": "Pull ghcr.io/actions/jekyll-build-pages:v1.0.13",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 7,
+          "p95": 7
+        },
+        "bucket": "running"
+      },
+      {
+        "name": "Checkout",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 1.5,
+          "p95": 1.95
+        },
+        "bucket": "setup"
+      },
+      {
+        "name": "Build with Jekyll",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 7.5,
+          "p95": 7.95
+        },
+        "bucket": "running"
+      },
+      {
+        "name": "Upload artifact",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 1,
+          "p95": 1
+        },
+        "bucket": "running"
+      },
+      {
+        "name": "Post Checkout",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 0,
+          "p95": 0
+        },
+        "bucket": "teardown"
+      },
+      {
+        "name": "Complete job",
+        "n": 2,
+        "duration": {
+          "n": 2,
+          "p50": 0,
+          "p95": 0
+        },
+        "bucket": "teardown"
+      }
+    ]
+  },
+  "buckets": [
+    {
+      "bucket": "running",
+      "seconds": 59
+    },
+    {
+      "bucket": "waiting",
+      "seconds": 18
+    },
+    {
+      "bucket": "setup",
+      "seconds": 7
+    },
+    {
+      "bucket": "teardown",
+      "seconds": 1
+    }
+  ],
+  "cost": {
+    "lines": [
+      {
+        "runner": "linux",
+        "jobs": 6,
+        "minutes": 6,
+        "rate": 0.006,
+        "usd": 0
+      }
+    ],
+    "minutes": 6,
+    "usd": 0,
+    "publicRepo": true,
+    "note": "Estimate from GitHub's published per-minute rates (checked 2026-12-06); each job rounds up to a whole minute. Standard runners are free on public repositories."
+  },
+  "outcomes": {
+    "success": 2,
+    "failure": 2,
+    "cancelled": 0,
+    "other": 0
+  },
+  "flakiness": {
+    "reruns": [],
+    "rerunsGreen": [],
+    "sameShaFlips": []
+  },
+  "findings": [
+    {
+      "id": "runs/never-ran",
+      "status": "WARN",
+      "message": "2 of 4 runs ended before any job ran a step, so their timings are left out.",
+      "evidence": [
+        "run 47636007336 (push, 2026-12-06): failure",
+        "run 47635348763 (push, 2026-12-06): failure"
+      ],
+      "fix": "Open one of these runs on GitHub: a billing or spending limit, a runner label nobody serves, or an invalid workflow file stops jobs before they start."
+    },
+    {
+      "id": "budget/pr-p50",
+      "status": "PASS",
+      "message": "A run gets its result in 38s at p50, within the 1m 00s budget.",
+      "evidence": [
+        "No pull request runs in the window, so measured over all 2 runs."
+      ]
+    },
+    {
+      "id": "budget/pr-p95",
+      "status": "PASS",
+      "message": "A run gets its result in 39s at p95, within the 2m 00s budget.",
+      "evidence": [
+        "No pull request runs in the window, so measured over all 2 runs."
+      ]
+    },
+    {
+      "id": "budget/waiting",
+      "status": "PASS",
+      "message": "Every job's runner wait is within 5s at p50 (worst 4s).",
+      "evidence": [
+        "No pull request runs in the window, so measured over all 2 runs."
+      ]
+    },
+    {
+      "id": "budget/setup",
+      "status": "PASS",
+      "message": "Every job's setup is within 15s at p50 (worst 3s).",
+      "evidence": [
+        "No pull request runs in the window, so measured over all 2 runs."
+      ]
+    },
+    {
+      "id": "budget/slowest-job",
+      "status": "PASS",
+      "message": "The slowest job, build, takes 21s at p50, within 35s.",
+      "evidence": [
+        "No pull request runs in the window, so measured over all 2 runs.",
+        "setup 3s, running 18s at p50; p95 total 21s"
+      ]
+    },
+    {
+      "id": "flaky/rerun-green",
+      "status": "PASS",
+      "message": "No run needed a rerun to pass (0 reruns in the window).",
+      "evidence": []
+    },
+    {
+      "id": "flaky/same-sha-flip",
+      "status": "PASS",
+      "message": "No commit failed and then passed on the same workflow.",
+      "evidence": []
+    }
+  ],
+  "counts": {
+    "FAIL": 0,
+    "WARN": 1,
+    "INFO": 0,
+    "PASS": 7
+  }
+}"
+`;
+
+exports[`reporter snapshots > pretty 1`] = `
+"
+  cipulse v<version>  techvaness/Claude-Code-Wrap  (all workflows)
+  4 completed runs, 2026-12-06 to 2026-12-06  (2 never started and are left out)
+
+  Whole run: what the author waits for, by trigger
+    trigger                 runs      p50       p95
+    dynamic                    2      38s       39s
+    all                        2      38s       39s
+    budget for pull requests: 1m 00s at p50, 2m 00s at p95
+
+  Per job (p50 / p95)
+    job                                   n            waiting              setup            running              total
+    build                                 2       3s /      3s       3s /      4s      18s /     19s      21s /     21s
+    deploy                                2       4s /      4s       1s /      1s       9s /      9s      10s /     10s
+    report-build-status                   2       3s /      3s       0s /      0s       3s /      3s       3s /      3s
+    budgets: waiting 5s, setup 15s, slowest job 35s
+
+  Slowest job, step by step: build
+    Set up job                                   setup         2s /      2s
+    Pull ghcr.io/actions/jekyll-build-pages:v1.… running       7s /      7s
+    Checkout                                     setup         2s /      2s
+    Build with Jekyll                            running       8s /      8s
+    Upload artifact                              running       1s /      1s
+    Post Checkout                                teardown      0s /      0s
+    Complete job                                 teardown      0s /      0s
+
+  Where the time goes (sum over every job)
+    running   ██████████████░░░░░░      1.0 min  69.4%
+    waiting   ████░░░░░░░░░░░░░░░░      0.3 min  21.2%  queue time, not billed
+    setup     ██░░░░░░░░░░░░░░░░░░      0.1 min   8.2%
+    teardown  ░░░░░░░░░░░░░░░░░░░░      0.0 min   1.2%
+
+  Estimated bill: 6 billed minutes, about $0.00
+    linux            6 jobs       6 min          $0.006/min     $0.00
+    Estimate from GitHub's published per-minute rates (checked 2026-12-06); each job rounds up to a whole
+    minute. Standard runners are free on public repositories.
+
+  Outcomes
+    2 passed · 2 failed · 0 cancelled · 0 reruns (0 turned green)
+
+  Findings
+    ▲ WARN 2 of 4 runs ended before any job ran a step, so their timings are left out. runs/never-ran
+           run 47636007336 (push, 2026-12-06): failure
+           run 47635348763 (push, 2026-12-06): failure
+           fix: Open one of these runs on GitHub: a billing or spending limit, a runner label nobody serves,
+                or an invalid workflow file stops jobs before they start.
+    ✔ PASS A run gets its result in 38s at p50, within the 1m 00s budget. budget/pr-p50
+           No pull request runs in the window, so measured over all 2 runs.
+    ✔ PASS A run gets its result in 39s at p95, within the 2m 00s budget. budget/pr-p95
+           No pull request runs in the window, so measured over all 2 runs.
+    ✔ PASS Every job's runner wait is within 5s at p50 (worst 4s). budget/waiting
+           No pull request runs in the window, so measured over all 2 runs.
+    ✔ PASS Every job's setup is within 15s at p50 (worst 3s). budget/setup
+           No pull request runs in the window, so measured over all 2 runs.
+    ✔ PASS The slowest job, build, takes 21s at p50, within 35s. budget/slowest-job
+           No pull request runs in the window, so measured over all 2 runs.
+           setup 3s, running 18s at p50; p95 total 21s
+    ✔ PASS No run needed a rerun to pass (0 reruns in the window). flaky/rerun-green
+    ✔ PASS No commit failed and then passed on the same workflow. flaky/same-sha-flip
+
+  0 failed · 1 warning · 7 passed   speed comes from removing waste, never from checking less
+
+"
+`;

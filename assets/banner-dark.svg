@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260" role="img" aria-label="cipulse: an honest CI speed audit. A job split into waiting, setup, running and teardown, before and after a speed-up">
+  <style>
+    .title { font: 800 52px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #e6edf3; letter-spacing: -1.5px; }
+    .tag { font: 400 18px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: #8b949e; }
+    .small { font: 600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #8b949e; }
+    .cmd { font: 600 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #e6edf3; }
+    .num { font: 700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #e6edf3; }
+    .pulse { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 1.8s ease-out .1s forwards; }
+    .seg { transform-box: fill-box; transform-origin: left; transform: scaleX(0); animation: grow .6s cubic-bezier(.2,.8,.2,1) forwards; }
+    .pop { opacity: 0; animation: pop .4s ease-out forwards; }
+    .cursor { animation: blink 1s steps(1) infinite; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes grow { to { transform: scaleX(1); } }
+    @keyframes pop { to { opacity: 1; } }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse { animation: none; stroke-dashoffset: 0; }
+      .seg { animation: none; transform: none; }
+      .pop { animation: none; opacity: 1; }
+      .cursor { animation: none; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#161b22"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f85149"/><stop offset=".5" stop-color="#d29922"/><stop offset="1" stop-color="#3fb950"/></linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="899" height="259" rx="16" fill="url(#bg)" stroke="#30363d"/>
+  <path d="M0 40 H70 L82 40 L92 12 L104 70 L116 22 L126 52 L134 40 H230" transform="translate(40 34)" fill="none" stroke="url(#g)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+  <text x="40" y="160" class="title">cipulse</text>
+  <text x="42" y="192" class="tag">How fast is your CI, honestly?</text>
+  <rect x="40" y="208" width="186" height="34" rx="8" fill="#21262d"/>
+  <text x="56" y="230" class="cmd">$ npx cipulse<tspan class="cursor"> ▍</tspan></text>
+  <text x="560" y="56" class="small">one job, p50</text>
+    <text x="560" y="88" class="small">before</text>
+    <text x="827" y="111" class="num pop" style="animation-delay:1.00s">192s</text>
+    <rect x="560" y="96" width="12" height="20" rx="3" fill="#8b949e" class="seg" style="animation-delay:0.40s"/><rect x="574" y="96" width="63" height="20" rx="3" fill="#d29922" class="seg" style="animation-delay:0.55s"/><rect x="639" y="96" width="172" height="20" rx="3" fill="#2f81f7" class="seg" style="animation-delay:0.70s"/><rect x="813" y="96" width="4" height="20" rx="3" fill="#a371f7" class="seg" style="animation-delay:0.85s"/>
+    <text x="560" y="146" class="small">after</text>
+    <text x="647" y="169" class="num pop" style="animation-delay:1.60s">54s</text>
+    <rect x="560" y="154" width="3" height="20" rx="3" fill="#8b949e" class="seg" style="animation-delay:1.00s"/><rect x="565" y="154" width="12" height="20" rx="3" fill="#d29922" class="seg" style="animation-delay:1.15s"/><rect x="579" y="154" width="53" height="20" rx="3" fill="#2f81f7" class="seg" style="animation-delay:1.30s"/><rect x="634" y="154" width="3" height="20" rx="3" fill="#a371f7" class="seg" style="animation-delay:1.45s"/>
+  <circle cx="566" cy="222" r="5" fill="#8b949e"/><text x="576" y="226" class="small">waiting</text><circle cx="644" cy="222" r="5" fill="#d29922"/><text x="654" y="226" class="small">setup</text><circle cx="722" cy="222" r="5" fill="#2f81f7"/><text x="732" y="226" class="small">running</text><circle cx="800" cy="222" r="5" fill="#a371f7"/><text x="810" y="226" class="small">teardown</text>
+</svg>

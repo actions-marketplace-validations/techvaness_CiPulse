@@ -1,0 +1,28 @@
+name: Rule idea
+description: Suggest a new finding
+labels: [rule idea]
+body:
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where would it read from?
+      options: [run and job timings, workflow YAML, both]
+    validations:
+      required: true
+  - type: textarea
+    id: waste
+    attributes:
+      label: What waste does it find?
+      description: cipulse only suggests removing waste. Ideas that check less (skip tests, retry, loosen a rule) are out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: detect
+    attributes:
+      label: How could cipulse detect it, and what is the fix?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to build this rule myself

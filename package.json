@@ -1,0 +1,73 @@
+{
+  "name": "cipulse",
+  "version": "0.1.0",
+  "description": "An honest CI speed audit: p50 and p95 of every GitHub Actions job split into waiting, setup and running, checked against budgets, with the fix for each finding. Never suggests checking less.",
+  "keywords": [
+    "ci",
+    "github-actions",
+    "ci-speed",
+    "devops",
+    "performance",
+    "flaky-tests",
+    "cli",
+    "audit",
+    "p95"
+  ],
+  "license": "MIT",
+  "author": "techvaness",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/techvaness/CiPulse.git"
+  },
+  "homepage": "https://github.com/techvaness/CiPulse#readme",
+  "bugs": {
+    "url": "https://github.com/techvaness/CiPulse/issues"
+  },
+  "type": "module",
+  "bin": {
+    "cipulse": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "prepublishOnly": "npm run check && npm run build",
+    "assets": "npm run build && node scripts/render-icons.mjs && node scripts/render-banner.mjs && node scripts/render-anatomy.mjs && node scripts/render-demo.mjs"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "lucide-static": "^1.88.0",
+    "prettier": "^3.10.2",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

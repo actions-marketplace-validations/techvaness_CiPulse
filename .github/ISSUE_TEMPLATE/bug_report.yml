@@ -1,0 +1,23 @@
+name: Bug report
+description: cipulse crashed or behaved wrongly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+      placeholder: npx cipulse owner/repo --workflow ci.yml --runs 150
+  - type: input
+    id: env
+    attributes:
+      label: cipulse version, Node version and OS
+      placeholder: 0.1.0, Node 22, Windows 11
+  - type: markdown
+    attributes:
+      value: Please never paste a token. cipulse never prints one, so its output is safe to share.
