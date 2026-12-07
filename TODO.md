@@ -52,7 +52,8 @@
 
 - [x] GitLab CI (2026-12-06): pipelines, retried jobs, setup from log sections, compute minutes, `.gitlab-ci.yml`
       rules, compare, self-managed hosts. Tried live on gitlab.com fdroid/fdroidserver (60 pipelines, anonymous).
-- [ ] Publish 1.0.0 to npm (owner's one-time password), then move the `v0` tag or add `v1` for the action.
+- [x] 1.0.0 published to npm (2026-12-07). Tags `v1.0.0` and `v1` pushed at the release commit; `v0` stays at
+      0.3.0. Still to do by hand: a Marketplace release from tag `v1.0.0` (Releases, Draft a new release).
 - [ ] Try it with a `GITLAB_TOKEN` on a real project to see the setup split on live logs (tests use synthetic logs).
 - [ ] `include:` is counted, not followed: follow `local:` includes from the checkout.
 - [ ] A GitLab counterpart of the action: a scheduled pipeline job that writes the report as an artifact and keeps
